@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kammer">
+<meta name="theme-color" content="#2f6b5e">
+<title>Kammer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="zoomsperre.js"></script>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <h1>Kammer</h1>
+    <p class="sub" id="gruppe-name">Keine Gruppe gewählt</p>
+  </div>
+  <button id="btn-gruppe" class="ghost small" type="button">Gruppe</button>
+</header>
+
+<main>
+  <!-- Gruppe wählen -->
+  <section id="v-gruppe" class="view" hidden>
+    <h2>Welche Gruppe?</h2>
+    <p class="hint">Die Auswahl bleibt auf diesem Gerät gespeichert. Jede Gruppe hat ihre eigene Speisekammer.</p>
+    <div class="gruppen">
+      <button type="button" class="gruppe" data-gruppe="1">Gruppe 1</button>
+      <button type="button" class="gruppe" data-gruppe="2">Gruppe 2</button>
+      <button type="button" class="gruppe" data-gruppe="3">Gruppe 3</button>
+    </div>
+  </section>
+
+  <!-- Bestand -->
+  <section id="v-kammer" class="view" hidden>
+    <div class="zusammen">
+      <input id="suche-bestand" type="search" placeholder="Produkt suchen">
+      <label class="check"><input id="nur-warn" type="checkbox"> nur Warnungen</label>
+    </div>
+    <div id="bestand"></div>
+  </section>
+
+  <!-- Entnehmen -->
+  <section id="v-entnehmen" class="view" hidden>
+    <h2>Rausnehmen</h2>
+    <p class="hint">Produkt antippen, wenn du es aus der Kammer nimmst. Danach unten „Geöffnet“ oder „Verbraucht“ tippen.</p>
+    <input id="suche-entnahme" type="search" placeholder="Produkt suchen">
+    <div id="entnahme-liste"></div>
+    <h2 class="abstand">Gerade in Benutzung</h2>
+    <div id="benutzung"></div>
+  </section>
+
+  <!-- Einkauf -->
+  <section id="v-einkauf" class="view" hidden>
+    <h2>Einkauf eintragen</h2>
+    <div class="karten">
+      <label class="knopf gross">
+        Kassenbon fotografieren
+        <input id="foto-bon" type="file" accept="image/*" capture="environment" hidden>
+      </label>
+      <p class="hint">Die App liest den Bon, schlägt die Produkte vor und du prüfst, bevor etwas gespeichert wird. Ablaufdaten stehen nicht auf dem Bon: sie werden aus Richtwerten vorgeschlagen und können geändert werden.</p>
+    </div>
+
+    <h3>Von Hand</h3>
+    <form id="form-hand" class="karte" autocomplete="off">
+      <label>Produkt
+        <input id="hand-name" list="produkt-vorschlaege" required placeholder="z. B. Händedesinfektion">
+      </label>
+      <datalist id="produkt-vorschlaege"></datalist>
+      <div class="zeile">
+        <label>Menge
+          <input id="hand-menge" type="number" min="1" value="1" inputmode="numeric">
+        </label>
+        <label>Haltbar bis
+          <input id="hand-mhd" type="date">
+        </label>
+      </div>
+      <label class="knopf ghost-breit">
+        Datum vom Etikett fotografieren
+        <input id="foto-mhd" type="file" accept="image/*" capture="environment" hidden>
+      </label>
+      <button type="submit" class="knopf">Eintragen</button>
+    </form>
+
+    <div id="pruefung" class="karte" hidden></div>
+  </section>
+
+  <!-- Verlauf -->
+  <section id="v-verlauf" class="view" hidden>
+    <h2>Verlauf</h2>
+    <div id="verlauf"></div>
+  </section>
+
+  <!-- Mehr -->
+  <section id="v-mehr" class="view" hidden>
+    <h2>Warnungen</h2>
+    <div id="warnungen"></div>
+
+    <h2 class="abstand">Gemeinsamer Stand</h2>
+    <div class="karte">
+      <p id="sync-status" class="hint">–</p>
+      <button id="btn-sync" class="knopf ghost-breit" type="button">Jetzt abgleichen</button>
+    </div>
+
+    <h2 class="abstand">Sicherung</h2>
+    <div class="karte">
+      <button id="btn-export" class="knopf ghost-breit" type="button">Sicherung speichern (Datei)</button>
+      <label class="knopf ghost-breit">Sicherung wiederherstellen
+        <input id="btn-import" type="file" accept="application/json" hidden>
+      </label>
+    </div>
+
+    <h2 class="abstand">Hilfe</h2>
+    <div class="karte text">
+      <p><strong>Rausnehmen:</strong> Produkt antippen, Anzahl stimmt, „Rausnehmen“. Wenn du etwas falsch angetippt hast, kommt unten „Rückgängig“.</p>
+      <p><strong>Geöffnet:</strong> Sobald eine Packung angebrochen ist. Die App rechnet dann die Haltbarkeit nach dem Öffnen dazu.</p>
+      <p><strong>Verbraucht:</strong> Die Packung ist leer oder weg. Sie verschwindet aus „Gerade in Benutzung“.</p>
+      <p><strong>Einkauf:</strong> Bon fotografieren, prüfen, eintragen. Ein Eintrag mit falschem Namen lässt sich vorher ändern.</p>
+      <p><strong>Gemeinsamer Stand:</strong> Alle Geräte einer Gruppe sehen dieselben Mengen. Ohne Netz wird auf dem Gerät gespeichert und beim nächsten Mal abgeglichen. Die Tabelle dafür steht in <code>supabase-kammer.sql</code>.</p>
+    </div>
+
+    <h2 class="abstand">Neuigkeiten</h2>
+    <div class="karte text" id="neuigkeiten"></div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Bereiche">
+  <button type="button" data-view="kammer" class="tab">Kammer</button>
+  <button type="button" data-view="entnehmen" class="tab">Rausnehmen</button>
+  <button type="button" data-view="einkauf" class="tab">Einkauf</button>
+  <button type="button" data-view="verlauf" class="tab">Verlauf</button>
+  <button type="button" data-view="mehr" class="tab">Mehr</button>
+</nav>
+
+<dialog id="blatt">
+  <div class="blatt-inhalt" id="blatt-inhalt"></div>
+</dialog>
+
+<div id="toast" class="toast" hidden>
+  <span id="toast-text"></span>
+  <button id="toast-knopf" type="button" class="toast-knopf"></button>
+</div>
+
+<script src="push.js" data-app="kammer" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

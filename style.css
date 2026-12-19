@@ -1,0 +1,88 @@
+:root{
+  --bg:#f5f1e8; --karte:#ffffff; --text:#1d2a26; --grau:#5d6b66; --linie:#d9d3c4;
+  --akzent:#2f6b5e; --akzent-hell:#e3efec;
+  --rot:#b3412e; --rot-hell:#f8e3de;
+  --gelb:#b98a14; --gelb-hell:#faf0d2;
+  --gruen:#2f7a3e; --gruen-hell:#e2f1e4;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#14201d; --karte:#1d2b27; --text:#eef3f0; --grau:#a9b7b1; --linie:#33443f;
+    --akzent:#6fbfa9; --akzent-hell:#22392f; --rot:#ff8f7a; --rot-hell:#3a2420;
+    --gelb:#f2c44d; --gelb-hell:#3a3118; --gruen:#86d28f; --gruen-hell:#1f3a24; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+[hidden]{display:none !important}
+h1{font-size:26px;margin:0}
+h2{font-size:20px;margin:18px 0 10px}
+h3{font-size:17px;margin:20px 0 8px}
+h2.abstand{margin-top:26px}
+.sub{margin:2px 0 0;color:var(--grau);font-size:14px}
+.hint{color:var(--grau);font-size:14px;margin:4px 0 12px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top) + 14px) 18px 12px;background:var(--bg);border-bottom:1px solid var(--linie)}
+main{padding:6px 16px 20px;max-width:680px;margin:0 auto}
+input,select,button{font:inherit}
+input[type=text],input[type=search],input[type=number],input[type=date],input:not([type]),select{
+  width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--linie);border-radius:10px;background:var(--karte);color:var(--text)}
+label{display:block;font-size:14px;color:var(--grau);margin:8px 0}
+label input{margin-top:4px}
+.zeile{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.zusammen{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.check{display:flex;align-items:center;gap:8px;color:var(--grau);font-size:15px;margin:0}
+.check input{width:20px;height:20px}
+.karte{background:var(--karte);border:1px solid var(--linie);border-radius:var(--radius);padding:14px;margin:10px 0}
+.karten{margin:10px 0}
+.text p{margin:0 0 10px;font-size:15px}
+.text p:last-child{margin-bottom:0}
+code{font-size:13px;background:var(--akzent-hell);padding:1px 5px;border-radius:6px}
+button{cursor:pointer;border:0;border-radius:12px;background:var(--akzent);color:#fff;min-height:46px;padding:10px 16px;font-weight:600}
+button:disabled{opacity:.55}
+.knopf{display:block;width:100%;text-align:center;background:var(--akzent);color:#fff;border-radius:12px;padding:12px 16px;min-height:48px;font-weight:600;margin-top:8px;cursor:pointer}
+.knopf.gross{font-size:18px;min-height:64px;display:flex;align-items:center;justify-content:center;margin:0}
+.ghost,.ghost-breit{background:transparent;color:var(--akzent);border:2px solid var(--akzent)}
+.ghost-breit{display:block;width:100%;text-align:center;border-radius:12px;padding:10px 16px;min-height:46px;font-weight:600;margin-top:8px;cursor:pointer}
+button.ghost{background:transparent}
+button.small{min-height:40px;padding:6px 12px;font-size:15px}
+.gefahr{background:var(--rot);color:#fff}
+.gruppen{display:grid;gap:12px;margin-top:12px}
+.gruppe{font-size:20px;min-height:72px;background:var(--akzent)}
+.liste{display:flex;flex-direction:column;gap:8px}
+.zeilenkarte{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--karte);border:1px solid var(--linie);border-left:6px solid var(--linie);border-radius:12px;padding:12px 14px;width:100%;color:var(--text);text-align:left;font-weight:400}
+.zeilenkarte .name{font-weight:600;font-size:16px}
+.zeilenkarte .klein{font-size:13px;color:var(--grau)}
+.zeilenkarte .zahl{font-size:22px;font-weight:700;white-space:nowrap}
+.ampel-rot{border-left-color:var(--rot)!important}
+.ampel-gelb{border-left-color:var(--gelb)!important}
+.ampel-gruen{border-left-color:var(--gruen)!important}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.tag-rot{background:var(--rot-hell);color:var(--rot)}
+.tag-gelb{background:var(--gelb-hell);color:var(--gelb)}
+.tag-gruen{background:var(--gruen-hell);color:var(--gruen)}
+.tag-grau{background:var(--akzent-hell);color:var(--akzent)}
+.zeilen-aktionen{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.zeilen-aktionen button{flex:1;min-height:44px;font-size:15px}
+.leer{color:var(--grau);text-align:center;padding:24px 8px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:var(--karte);border-top:1px solid var(--linie);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tab{background:transparent;color:var(--grau);font-size:12px;font-weight:600;padding:6px 2px;min-height:52px;border-radius:10px}
+.tab.aktiv{color:var(--akzent);background:var(--akzent-hell)}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);max-height:88vh;background:var(--karte);color:var(--text);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.blatt-inhalt{padding:18px}
+.blatt-inhalt h2{margin-top:0}
+.stepper{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0}
+.stepper button{width:56px;height:56px;font-size:26px;padding:0;border-radius:50%}
+.stepper output{font-size:34px;font-weight:700;min-width:70px;text-align:center}
+.bon-zeile{display:grid;grid-template-columns:auto 1fr 74px;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--linie)}
+.bon-zeile input[type=text]{min-height:42px}
+.bon-zeile .mhd{grid-column:2 / span 2}
+.bon-zeile .mhd input{min-height:42px}
+.bon-zeile input[type=checkbox]{width:22px;height:22px;margin:0 0 10px}
+.bon-zeile label{margin:0}
+.bon-zeile .entfernen{grid-column:1 / span 3;background:transparent;color:var(--rot);min-height:36px;padding:4px;font-size:14px;text-align:left}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#1d2a26;color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px}
+.toast-knopf{background:transparent;color:#9fdcc8;min-height:40px;padding:6px 10px;font-weight:700}
+.toast-knopf:empty{display:none}
+.textblock{white-space:pre-wrap;font-size:14px;color:var(--grau)}
+@media (min-width:600px){ .tabs{max-width:680px;margin:0 auto;left:50%;right:auto;transform:translateX(-50%);width:100%;border-radius:18px 18px 0 0} }
