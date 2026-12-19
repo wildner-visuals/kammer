@@ -16,3 +16,10 @@
 
 ## Offen
 - Icons sind von der Lager-App übernommen, eigenes Icon wäre besser.
+
+## Version 2 (19.12.2026): drei Durchgänge
+- **Optik:** neues Raster, Filter-Chips (Alle/Bald ab/Leer) statt Häkchen, Karten mit Status-Pille und Zähler, 2-spaltige Kacheln beim Rausnehmen, Bottom-Sheets, Verlauf nach Tagen. Warum: auf dem Handy war alles dicht und „läuft in 365 Tagen ab“ unsinnig.
+- **Grafik:** Liniensymbole (Tabs, Kategorien, Verlauf), Logo, neues Kammer-Icon (Vorratsglas mit Haken), sanfte Einblend-Animation. Warum: eigene Erkennbarkeit, nicht mehr Lager-Icon.
+- **Logik:** Abgleich mit Konflikterkennung (PATCH nur wenn Stand unverändert, bis 4 Wiederholungen), Rückgängig im Verlauf, Fotos werden vor der Erkennung verkleinert, Bon-Namen werden ähnlichen Produkten zugeordnet, zweizeilige Bon-Positionen. Warum: zwei Handys gleichzeitig konnten sich sonst überschreiben.
+- **Getestet:** zwei getrennte Geräte (localhost/127.0.0.1) gleichzeitig gegen Testtabelle, beide sehen beide Einträge. Nicht getestet: echtes iPhone, echte Kamera.
+- **Offen:** Push-Funktion `push-abo` (anderes Supabase-Projekt) kennt „Kammer“ nicht in ihrer App-Liste; Eintrag nötig, sonst 400 bei Push-Anmeldung.

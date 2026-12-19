@@ -125,7 +125,12 @@ function ereignis(typ, daten) {
 }
 function produktFinden(name) {
   const n = norm(name);
-  return Object.values(doc.produkte).find((p) => !p.geloescht && norm(p.name) === n) || null;
+  const alle = Object.values(doc.produkte).filter((p) => !p.geloescht);
+  const genau = alle.find((p) => norm(p.name) === n);
+  if (genau || n.length < 4) return genau || null;
+  // Bon-Namen sind oft gekürzt („Haferfl.“) oder länger („Milch H-Milch“): Anfang gleich = dasselbe Produkt
+  const ähnlich = alle.filter((p) => { const m = norm(p.name); return m.length >= 4 && (m.startsWith(n.replace(/\.$/, '')) || n.startsWith(m)); });
+  return ähnlich.length === 1 ? ähnlich[0] : null;
 }
 function produktFuerName(name) {
   const vorhanden = produktFinden(name);
@@ -144,8 +149,8 @@ function berechne() {
   const chargen = {};
   for (const e of gueltig) if (e.typ === 'eingang') chargen[e.id] = { id: e.id, produktId: e.produktId, menge: e.menge, rest: e.menge, mhd: e.mhd || '', zeit: e.zeit };
   for (const e of gueltig) if (e.typ === 'korrektur' && chargen[e.chargeId]) chargen[e.chargeId].rest += e.delta;
-  const entnahmen = gueltig.filter((e) => e.typ === 'entnommen');
-  for (const e of entnahmen) if (chargen[e.chargeId]) chargen[e.chargeId].rest -= 1;
+  const entnahmen = gueltig.filter((e) => e.typ === 'entnommen' && chargen[e.chargeId]);
+  for (const e of entnahmen) chargen[e.chargeId].rest -= 1;
   const verbraucht = new Set(gueltig.filter((e) => e.typ === 'verbraucht').map((e) => e.ref));
   const geoeffnetAm = {};
   for (const e of gueltig) if (e.typ === 'geoeffnet') geoeffnetAm[e.ref] = e.zeit;
@@ -306,7 +311,8 @@ function renderVerlauf() {
     const d = new Date(e.zeit);
     const zusatz = [`${pad(d.getHours())}:${pad(d.getMinutes())}`, e.typ === 'eingang' && e.mhd ? 'haltbar bis ' + deutsch(e.mhd) : '', e.person || ''].filter(Boolean).join(' · ');
     html += `<div class="ereignis" data-ereignis="${e.id}"><span class="symbol">${ico(EREIGNIS_ICON[e.typ] || 'leer')}</span>
-      <span><div class="was">${esc(text)}</div><div class="wann">${esc(zusatz)}</div></span></div>`;
+      <span><div class="was">${esc(text)}</div><div class="wann">${esc(zusatz)}</div></span>
+      <button type="button" class="link zurueck" data-rueck="${e.id}">Rückgängig</button></div>`;
   }
   $('verlauf').innerHTML = `<div class="liste">${html}</div>`;
 }
@@ -453,8 +459,21 @@ function ladeOCR() {
   });
   return ocrGeladen;
 }
+async function verkleinern(datei) {
+  try {
+    const bmp = await createImageBitmap(datei);
+    const f = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * f); c.height = Math.round(bmp.height * f);
+    const g = c.getContext('2d');
+    g.filter = 'grayscale(1) contrast(1.25)';
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    return c;
+  } catch (e) { return datei; }
+}
 async function liesText(datei, fortschritt) {
   await ladeOCR();
+  datei = await verkleinern(datei);
   const w = await Tesseract.createWorker('deu', 1, {
     langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/deu/4.0.0_best_int',
     logger: (m) => { if (m.status === 'recognizing text' && fortschritt) fortschritt(Math.round(m.progress * 100)); }
@@ -466,12 +485,18 @@ async function liesText(datei, fortschritt) {
 const STOPP = /summe|gesamt|total|zu zahlen|zahlung|bar\b|\bec\b|girocard|karte|visa|master|mwst|mehrwert|steuer|netto|brutto|rückgeld|rueckgeld|wechselgeld|rabatt|datum|uhr|tse|bon\b|kasse|beleg|danke|willkommen|tel|www|iban|ust|filiale|pfand|eur\b|betrag|bezahlt|bonus|payback/i;
 function bonZeilenErkennen(text) {
   const out = [];
+  let vorher = '';
   for (const roh of text.split(/\r?\n/)) {
     const z = roh.trim();
-    const m = z.match(/^(.*?)\s+(-?\d{1,4}[.,]\d{2})\s*(?:€|EUR)?\s*[A-Za-z]?\*?$/);
-    if (!m) continue;
+    const m = z.match(/^(.*?)(?:^|\s+)(-?\d{1,4}[.,]\d{2})\s*(?:€|EUR)?\s*[A-Za-z]?\*?$/);
+    if (!m) {
+      vorher = /[A-Za-zÄÖÜäöüß]{3,}/.test(z) && !STOPP.test(z) ? z : '';
+      continue;
+    }
     const mengeM = z.match(/(?:^|\s)(\d{1,2})\s*[xX×]\s/);
     let name = m[1].replace(/^\d+\s*[xX×]\s*/, '').replace(/^\d{4,}\s+/, '').replace(/[*#]+/g, '').replace(/\s{2,}/g, ' ').trim();
+    if (!/[A-Za-zÄÖÜäöüß]{3,}/.test(name) && vorher) name = vorher.replace(/[*#]+/g, '').trim();   // Name stand eine Zeile höher
+    vorher = '';
     name = name.replace(/\s+\d+([.,]\d+)?\s*(%|ml|cl|kg|l|g|stk)(\s.*)?$/i, '').trim();   // „Milch 3,5% 1l“ -> „Milch“
     if (!/[A-Za-zÄÖÜäöüß]{3,}/.test(name) || STOPP.test(name)) continue;
     name = name.slice(0, 40);
@@ -541,6 +566,13 @@ function zusammenfuehren(a, b) {
   return out;
 }
 
+const gleicherStand = (a, b) => {
+  const ke = (o) => Object.keys((o && o.ereignisse) || {});
+  const kp = (o) => Object.entries((o && o.produkte) || {});
+  if (ke(a).length !== ke(b).length || kp(a).length !== kp(b).length) return false;
+  return kp(a).every(([id, p]) => ((b.produkte[id] || {}).geaendert || 0) === (p.geaendert || 0));
+};
+
 async function abgleichen() {
   if (!gruppe) return;
   if (laeuft) { planeAbgleich(); return; }
@@ -548,21 +580,39 @@ async function abgleichen() {
   laeuft = true;
   setSync('Gleiche ab …');
   const kopf = { apikey: SUPA.key, Authorization: 'Bearer ' + SUPA.key };
+  const zeilenUrl = `${SUPA.url}/rest/v1/${SUPA.tabelle}?id=eq.gruppe-${gruppe}`;
   try {
-    const r = await fetch(`${SUPA.url}/rest/v1/${SUPA.tabelle}?id=eq.gruppe-${gruppe}&select=data`, { headers: kopf, cache: 'no-store' });
-    if (r.status === 404) throw Object.assign(new Error('fehlt'), { fehlt: true });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const zeile = (await r.json())[0];
-    if (zeile && zeile.data) {
-      doc = zusammenfuehren(doc, zeile.data);
+    // Bis zu 4 Versuche: schreibt ein anderes Gerät dazwischen, lesen wir neu und führen erneut zusammen.
+    for (let versuch = 0; versuch < 4; versuch++) {
+      const r = await fetch(zeilenUrl + '&select=data,updated_at', { headers: kopf, cache: 'no-store' });
+      if (r.status === 404) throw Object.assign(new Error('fehlt'), { fehlt: true });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const zeile = (await r.json())[0];
+      if (zeile && zeile.data) doc = zusammenfuehren(doc, zeile.data);
       localStorage.setItem(KEY(gruppe), JSON.stringify(doc));
+      if (zeile && zeile.data && gleicherStand(doc, zeile.data)) break;   // nichts Neues zu schreiben
+      const jetzt = new Date().toISOString();
+      let ok;
+      if (zeile) {
+        const w = await fetch(zeilenUrl + '&updated_at=eq.' + encodeURIComponent(zeile.updated_at), {
+          method: 'PATCH',
+          headers: { ...kopf, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+          body: JSON.stringify({ data: doc, updated_at: jetzt })
+        });
+        if (!w.ok) throw new Error('HTTP ' + w.status);
+        ok = (await w.json()).length > 0;   // leer = ein anderes Gerät war schneller
+      } else {
+        const w = await fetch(`${SUPA.url}/rest/v1/${SUPA.tabelle}?on_conflict=id`, {
+          method: 'POST',
+          headers: { ...kopf, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=representation' },
+          body: JSON.stringify([{ id: 'gruppe-' + gruppe, data: doc, updated_at: jetzt }])
+        });
+        if (!w.ok) throw new Error('HTTP ' + w.status);
+        ok = (await w.json()).length > 0;
+      }
+      if (ok) break;
+      if (versuch === 3) throw new Error('gerade viel los, gleich nochmal');
     }
-    const w = await fetch(`${SUPA.url}/rest/v1/${SUPA.tabelle}?on_conflict=id`, {
-      method: 'POST',
-      headers: { ...kopf, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify([{ id: 'gruppe-' + gruppe, data: doc, updated_at: new Date().toISOString() }])
-    });
-    if (!w.ok) throw new Error('HTTP ' + w.status);
     setSync('Gemeinsam abgeglichen um ' + uhrzeit());
     renderAlles();
   } catch (e) {
@@ -615,8 +665,19 @@ function symboleSetzen() {
   document.querySelectorAll('.suche').forEach((el) => el.insertAdjacentHTML('afterbegin', ico('suche')));
 }
 
+function eintragRueckgaengig(id) {
+  const e = doc.ereignisse[id];
+  if (!e) return;
+  const was = { eingang: 'Diesen Einkauf', entnommen: 'Diese Entnahme', geoeffnet: 'Diese Öffnung', verbraucht: 'Diesen Verbrauch', korrektur: 'Diese Korrektur' }[e.typ] || 'Diesen Eintrag';
+  if (e.typ === 'eingang' && !confirm(`${was} wirklich rückgängig machen? Der Bestand sinkt um ${e.menge}.`)) return;
+  ereignis('storno', { ref: id });
+  speichern(); renderAlles();
+  toast(was + ' rückgängig gemacht.');
+}
+
 function verdrahte() {
   symboleSetzen();
+  $('verlauf').addEventListener('click', (e) => { const b = e.target.closest('[data-rueck]'); if (b) eintragRueckgaengig(b.dataset.rueck); });
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => zeige(t.dataset.view)));
   $('btn-gruppe').addEventListener('click', () => zeige('gruppe'));
   document.querySelectorAll('.gruppe').forEach((b) => b.addEventListener('click', () => {
