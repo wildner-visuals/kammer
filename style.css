@@ -185,3 +185,30 @@ dialog::backdrop{background:rgba(10,20,17,.5)}
 .fort > i{display:block;height:100%;width:0;background:var(--akzent);transition:width .3s}
 @media (min-width:600px){ .tabs{max-width:680px;margin:0 auto;left:50%;right:auto;transform:translateX(-50%);width:100%;border-radius:20px 20px 0 0} dialog{margin:auto} dialog{border-radius:24px} }
 @media (prefers-reduced-motion:reduce){ *{animation:none !important;transition:none !important} }
+
+/* Durchgang 2: Symbole, Logo, Auswahlpfeil, Bewegung */
+svg.i{width:24px;height:24px;flex:none;display:block}
+.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;color:var(--akzent-ink);background:linear-gradient(160deg,color-mix(in srgb,var(--akzent) 82%,#fff),var(--akzent));box-shadow:0 2px 8px rgba(47,107,94,.35)}
+.logo svg.i{width:26px;height:26px}
+.tab .ico{display:block;height:24px}
+.suche svg.i{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--grau);pointer-events:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238a9893' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:44px}
+.leer svg.i{width:48px;height:48px;margin:0 auto 12px;opacity:.45}
+.band svg.i{width:26px;height:26px}
+.knopf svg.i,.ghost-breit svg.i{width:22px;height:22px}
+.knopf.gross svg.i{width:26px;height:26px}
+.knopf.gross{gap:12px}
+.ereignis .symbol svg.i{width:20px;height:20px}
+.symbol svg.i{width:24px;height:24px}
+.produkt .symbol{background:var(--akzent-hell)}
+.produkt.rot .symbol{background:var(--rot-hell);color:var(--rot)}
+.produkt.gelb .symbol{background:var(--gelb-hell);color:var(--gelb)}
+@keyframes ein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.view:not([hidden]){animation:ein .22s ease-out}
+.liste > *,.kacheln > *{animation:ein .3s ease-out both}
+.liste > :nth-child(2),.kacheln > :nth-child(2){animation-delay:.03s}
+.liste > :nth-child(3),.kacheln > :nth-child(3){animation-delay:.06s}
+.liste > :nth-child(4),.kacheln > :nth-child(4){animation-delay:.09s}
+.liste > :nth-child(5),.kacheln > :nth-child(5){animation-delay:.12s}
+.liste > :nth-child(n+6),.kacheln > :nth-child(n+6){animation-delay:.15s}
+.gruppe .nummer{box-shadow:0 4px 12px rgba(0,0,0,.18)}

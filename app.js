@@ -55,6 +55,49 @@ function richtwert(name) {
   return { kategorie: 'Sonstiges', mhdTage: 180, oeffnungsTage: 7 };
 }
 
+// ---- Symbole (Linien-Stil, 24 px) ---------------------------------------
+const ICON = {
+  glas: '<path d="M8 3h8v3H8z"/><path d="M7 6h10l1 3v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9z"/><path d="M9 13h6"/>',
+  raus: '<path d="M4 13v6h16v-6"/><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/>',
+  tasche: '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  uhr: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  mehr: '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
+  suche: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  kamera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  warn: '<path d="M12 3l10 18H2z"/><path d="M12 10v5"/><path d="M12 18v.2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  offen: '<path d="M4 11h16v9H4z"/><path d="M6 11l1.5-5L16 8"/>',
+  haken: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  korr: '<path d="M7 7h10M7 17h10"/><path d="M12 4v6M12 14v6" opacity=".0"/><path d="M9 4l-3 3 3 3M15 14l3 3-3 3"/>',
+  zurueck: '<path d="M9 7L4 12l5 5"/><path d="M4 12h11a5 5 0 0 1 0 10" transform="translate(0 -5)"/>',
+  leer: '<path d="M3 8l9-5 9 5v9l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v9"/>',
+  milch: '<path d="M8 3h8l2 4v14H6V7z"/><path d="M6 7h12"/><path d="M9 13h6"/>',
+  kaese: '<path d="M3 18V10L21 5v13z"/><circle cx="8" cy="14" r="1.2"/><circle cx="14.5" cy="11" r="1.2"/><circle cx="17" cy="15" r="1"/>',
+  butter: '<rect x="4" y="9" width="16" height="9" rx="2"/><path d="M4 13h16"/>',
+  ei: '<path d="M12 3c4 0 6 6 6 10a6 6 0 0 1-12 0c0-4 2-10 6-10z"/>',
+  brot: '<path d="M5 10a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v1a2 2 0 0 1-1 1.7V19H6v-6.3A2 2 0 0 1 5 11z"/>',
+  fisch: '<path d="M3 12c3-5 9-6 14-2l4-3v10l-4-3c-5 4-11 3-14-2z"/><circle cx="8" cy="11.5" r=".9" fill="currentColor"/>',
+  wurst: '<path d="M5 16l9-9a3 3 0 0 1 4 4l-9 9a3 3 0 0 1-4-4z"/><path d="M12 9l3 3"/>',
+  apfel: '<path d="M12 7c-3-2-7 0-7 5 0 4 2 8 4 8 1 0 1.5-.5 3-.5s2 .5 3 .5c2 0 4-4 4-8 0-5-4-7-7-5z"/><path d="M12 7c0-2 1-3 3-4"/>',
+  flasche: '<path d="M10 3h4v4l2 3v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10l2-3z"/><path d="M8 13h8"/>',
+  dose: '<path d="M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3z"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+  schale: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7l1 2M12 6v3M15 7l-1 2"/>',
+  mehlsack: '<path d="M7 4h10l1 4H6z"/><path d="M6 8l-1 12h14L18 8"/><path d="M9 13h6"/>',
+  wuerze: '<path d="M9 3h6v3H9z"/><path d="M8 6h8v14a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z"/><path d="M12 11c-1.5 2-2 3-2 4a2 2 0 0 0 4 0c0-1-.5-2-2-4z"/>',
+  tasse: '<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 9h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M8 3v2M11 3v2"/>',
+  sonne: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
+  keks: '<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="14" cy="15" r="1" fill="currentColor"/><circle cx="8.5" cy="15" r=".8" fill="currentColor"/>',
+  spray: '<path d="M9 3h4v3H9z"/><path d="M8 6h6v15H8z"/><path d="M14 4h3M14 7l3 1"/>'
+};
+const KATEGORIE_ICON = {
+  'Milchprodukt': 'milch', 'Käse': 'kaese', 'Fett': 'butter', 'Eier': 'ei', 'Brot': 'brot', 'Fleisch/Fisch': 'fisch', 'Wurst': 'wurst',
+  'Obst/Gemüse': 'apfel', 'Getränke': 'flasche', 'Konserven': 'dose', 'Trockenware': 'schale', 'Backzutaten': 'mehlsack', 'Würzen': 'wuerze',
+  'Kaffee/Tee': 'tasse', 'Frühstück': 'sonne', 'Süßes/Snacks': 'keks', 'Verbrauchsmaterial': 'spray'
+};
+const ico = (name) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name] || ICON.leer}</svg>`;
+const leerHinweis = (text) => `<p class="leer">${ico('leer')}${text}</p>`;
+
 // ---- Zustand und Speicher ---------------------------------------------
 const GRUPPEN = ['1', '2', '3'];
 let gruppe = localStorage.getItem('kammer.gruppe');
@@ -158,10 +201,10 @@ function warnungen() {
   return out.sort((a, b) => a.t - b.t);
 }
 const warnText = (w) => `${w.name} (${w.art}): ${pilleText(w.t, w.datum)}`;
-const symbolFuer = (p) => esc((p.name || '?').trim().charAt(0).toUpperCase());
+const symbolFuer = (p) => ico(KATEGORIE_ICON[p.kategorie] || 'glas');
 
 // ---- Ansichten --------------------------------------------------------
-let filterBestand = 'alle';
+let filterBestand = 'alle', blitzId = null;
 
 function zeige(name) {
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== 'v-' + name; });
@@ -194,14 +237,14 @@ function renderBestand() {
   const liste = quelle.filter((z) => !q || norm(z.p.name).includes(q)).sort(nachAmpel);
   const w = warnungen();
   const band = w.length && filterBestand !== 'bald'
-    ? `<button type="button" class="band${w.some((x) => x.t <= 1) ? '' : ' gelb'}" data-filter="bald"><span>${w.length} ${w.length === 1 ? 'Eintrag läuft' : 'Einträge laufen'} bald ab<small>${esc(w.slice(0, 3).map((x) => x.name).join(', '))}</small></span></button>` : '';
+    ? `<button type="button" class="band${w.some((x) => x.t <= 1) ? '' : ' gelb'}" data-filter="bald">${ico('warn')}<span>${w.length} ${w.length === 1 ? 'Eintrag läuft' : 'Einträge laufen'} bald ab<small>${esc(w.slice(0, 3).map((x) => x.name).join(', '))}</small></span></button>` : '';
   const karte = (z) => `<button type="button" class="produkt ${z.a.stufe}${z.bestand === 0 && !z.benutzt.length ? ' leer-bestand' : ''}" data-produkt="${z.p.id}">
       <span class="symbol">${symbolFuer(z.p)}</span>
       <span><span class="name">${esc(z.p.name)}</span><span class="meta"><span class="pille ${z.a.stufe}">${esc(z.a.pille)}</span>${z.benutzt.length ? `<span>${z.benutzt.length} angebrochen</span>` : ''}</span></span>
       <span class="zahl">${z.bestand}</span></button>`;
   $('bestand').innerHTML = band + (liste.length
     ? `<div class="liste">${liste.map(karte).join('')}</div>`
-    : `<p class="leer">${q || filterBestand !== 'alle' ? 'Nichts gefunden.' : 'Noch keine Produkte. Unter „Einkauf“ den ersten Bon eintragen.'}</p>`);
+    : leerHinweis(q || filterBestand !== 'alle' ? 'Nichts gefunden.' : 'Noch keine Produkte. Unter „Einkauf“ den ersten Bon eintragen.'));
 }
 
 function renderEntnahme() {
@@ -209,10 +252,10 @@ function renderEntnahme() {
   const liste = produktSicht().zeilen.filter((z) => z.bestand > 0 && (!q || norm(z.p.name).includes(q)))
     .map((z) => ({ ...z, a: ampel(z) })).sort(nachAmpel);
   $('entnahme-liste').innerHTML = liste.length
-    ? `<div class="kacheln">${liste.map((z) => `<button type="button" class="kachel ${z.a.stufe}" data-entnehmen="${z.p.id}">
+    ? `<div class="kacheln">${liste.map((z) => `<button type="button" class="kachel ${z.a.stufe}${blitzId === z.p.id ? ' blitz' : ''}" data-entnehmen="${z.p.id}">
         <span class="name">${esc(z.p.name)}</span>
         <span class="fuss"><span class="pille ${z.a.stufe}">${esc(z.a.kurz)}</span><span class="zahl">${z.bestand}</span></span></button>`).join('')}</div>`
-    : `<p class="leer">${q ? 'Nichts gefunden.' : 'Die Kammer ist leer.'}</p>`;
+    : leerHinweis(q ? 'Nichts gefunden.' : 'Die Kammer ist leer.');
 
   const u = produktSicht().benutzung.sort((a, b) => a.zeit - b.zeit);
   $('benutzung-titel').textContent = u.length ? `Gerade in Benutzung (${u.length})` : 'Gerade in Benutzung';
@@ -229,7 +272,7 @@ function renderEntnahme() {
             <button type="button" class="link voll" data-zurueck="${x.id}">Zurück in die Kammer</button>
           </div></div>`;
       }).join('')}</div>`
-    : '<p class="leer">Gerade nichts angefangen.</p>';
+    : leerHinweis('Gerade nichts angefangen.');
 }
 
 function tagName(ms) {
@@ -239,7 +282,7 @@ function tagName(ms) {
   if (diff === 1) return 'Gestern';
   return ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
 }
-const EREIGNIS_ZEICHEN = { eingang: '+', entnommen: '−', geoeffnet: '◐', verbraucht: '✓', korrektur: '±' };
+const EREIGNIS_ICON = { eingang: 'plus', entnommen: 'raus', geoeffnet: 'offen', verbraucht: 'haken', korrektur: 'korr' };
 
 function renderVerlauf() {
   const liste = berechne().gueltig.slice().sort((x, y) => y.zeit - x.zeit).slice(0, 300);
@@ -247,7 +290,7 @@ function renderVerlauf() {
     const pid = e.produktId || (e.ref && doc.ereignisse[e.ref] && doc.ereignisse[e.ref].produktId);
     return pid && doc.produkte[pid] ? doc.produkte[pid].name : '';
   };
-  if (!liste.length) { $('verlauf').innerHTML = '<p class="leer">Noch nichts eingetragen.</p>'; return; }
+  if (!liste.length) { $('verlauf').innerHTML = leerHinweis('Noch nichts eingetragen.'); return; }
   let html = '', letzter = '';
   for (const e of liste) {
     const tag = tagName(e.zeit);
@@ -262,7 +305,7 @@ function renderVerlauf() {
     }[e.typ] || e.typ;
     const d = new Date(e.zeit);
     const zusatz = [`${pad(d.getHours())}:${pad(d.getMinutes())}`, e.typ === 'eingang' && e.mhd ? 'haltbar bis ' + deutsch(e.mhd) : '', e.person || ''].filter(Boolean).join(' · ');
-    html += `<div class="ereignis" data-ereignis="${e.id}"><span class="symbol">${EREIGNIS_ZEICHEN[e.typ] || '·'}</span>
+    html += `<div class="ereignis" data-ereignis="${e.id}"><span class="symbol">${ico(EREIGNIS_ICON[e.typ] || 'leer')}</span>
       <span><div class="was">${esc(text)}</div><div class="wann">${esc(zusatz)}</div></span></div>`;
   }
   $('verlauf').innerHTML = `<div class="liste">${html}</div>`;
@@ -322,7 +365,9 @@ function rausnehmen(pid, anzahl, person) {
   }
   speichern();
   schliesseBlatt();
+  blitzId = pid;
   renderAlles();
+  blitzId = null;
   if (!ids.length) { toast('Nichts mehr im Bestand.'); return; }
   const name = doc.produkte[pid] ? doc.produkte[pid].name : '';
   toast(`${ids.length} × ${name} rausgenommen`, () => { ids.forEach((id) => ereignis('storno', { ref: id })); speichern(); renderAlles(); });
@@ -562,7 +607,16 @@ async function erinnerungAmTag() {
 }
 
 // ---- Ereignisse verdrahten ---------------------------------------------
+function symboleSetzen() {
+  const tabs = ['glas', 'raus', 'tasche', 'uhr', 'mehr'];
+  document.querySelectorAll('.tab .ico').forEach((el, i) => { el.innerHTML = ico(tabs[i]); });
+  $('ico-bon').innerHTML = ico('kamera'); $('ico-mhd').innerHTML = ico('kamera');
+  $('logo').innerHTML = ico('glas');
+  document.querySelectorAll('.suche').forEach((el) => el.insertAdjacentHTML('afterbegin', ico('suche')));
+}
+
 function verdrahte() {
+  symboleSetzen();
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => zeige(t.dataset.view)));
   $('btn-gruppe').addEventListener('click', () => zeige('gruppe'));
   document.querySelectorAll('.gruppe').forEach((b) => b.addEventListener('click', () => {
