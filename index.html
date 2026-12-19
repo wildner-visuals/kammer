@@ -17,11 +17,13 @@
 <body>
 
 <header class="top">
-  <div>
-    <h1>Kammer</h1>
-    <p class="sub" id="gruppe-name">Keine Gruppe gewählt</p>
+  <div class="marke">
+    <div>
+      <h1>Kammer</h1>
+      <p class="sub" id="gruppe-name">Keine Gruppe gewählt</p>
+    </div>
   </div>
-  <button id="btn-gruppe" class="ghost small" type="button">Gruppe</button>
+  <button id="btn-gruppe" class="gruppe-pille" type="button" aria-label="Gruppe wechseln"><span class="punkt" id="gruppe-punkt"></span><span id="gruppe-kurz">Gruppe</span></button>
 </header>
 
 <main>
@@ -30,46 +32,44 @@
     <h2>Welche Gruppe?</h2>
     <p class="hint">Die Auswahl bleibt auf diesem Gerät gespeichert. Jede Gruppe hat ihre eigene Speisekammer.</p>
     <div class="gruppen">
-      <button type="button" class="gruppe" data-gruppe="1">Gruppe 1</button>
-      <button type="button" class="gruppe" data-gruppe="2">Gruppe 2</button>
-      <button type="button" class="gruppe" data-gruppe="3">Gruppe 3</button>
+      <button type="button" class="gruppe" data-gruppe="1"><span class="nummer g1">1</span><span>Gruppe 1<small>Speisekammer öffnen</small></span></button>
+      <button type="button" class="gruppe" data-gruppe="2"><span class="nummer g2">2</span><span>Gruppe 2<small>Speisekammer öffnen</small></span></button>
+      <button type="button" class="gruppe" data-gruppe="3"><span class="nummer g3">3</span><span>Gruppe 3<small>Speisekammer öffnen</small></span></button>
     </div>
   </section>
 
   <!-- Bestand -->
   <section id="v-kammer" class="view" hidden>
-    <div class="zusammen">
-      <input id="suche-bestand" type="search" placeholder="Produkt suchen">
-      <label class="check"><input id="nur-warn" type="checkbox"> nur Warnungen</label>
-    </div>
+    <div class="suche"><input id="suche-bestand" type="search" placeholder="Produkt suchen" aria-label="Produkt suchen"></div>
+    <div class="chips" id="chips-bestand" role="group" aria-label="Filter"></div>
     <div id="bestand"></div>
   </section>
 
-  <!-- Entnehmen -->
+  <!-- Rausnehmen -->
   <section id="v-entnehmen" class="view" hidden>
     <h2>Rausnehmen</h2>
-    <p class="hint">Produkt antippen, wenn du es aus der Kammer nimmst. Danach unten „Geöffnet“ oder „Verbraucht“ tippen.</p>
-    <input id="suche-entnahme" type="search" placeholder="Produkt suchen">
+    <p class="hint">Produkt antippen, wenn du es aus der Kammer nimmst.</p>
+    <div class="suche"><input id="suche-entnahme" type="search" placeholder="Produkt suchen" aria-label="Produkt suchen"></div>
     <div id="entnahme-liste"></div>
-    <h2 class="abstand">Gerade in Benutzung</h2>
+    <h2 id="benutzung-titel">Gerade in Benutzung</h2>
     <div id="benutzung"></div>
   </section>
 
   <!-- Einkauf -->
   <section id="v-einkauf" class="view" hidden>
     <h2>Einkauf eintragen</h2>
-    <div class="karten">
-      <label class="knopf gross">
-        Kassenbon fotografieren
-        <input id="foto-bon" type="file" accept="image/*" capture="environment" hidden>
-      </label>
-      <p class="hint">Die App liest den Bon, schlägt die Produkte vor und du prüfst, bevor etwas gespeichert wird. Ablaufdaten stehen nicht auf dem Bon: sie werden aus Richtwerten vorgeschlagen und können geändert werden.</p>
-    </div>
+    <label class="knopf gross" id="label-bon">
+      <span id="ico-bon"></span>Kassenbon fotografieren
+      <input id="foto-bon" type="file" accept="image/*" capture="environment" hidden>
+    </label>
+    <p class="hint" style="margin-top:12px">Die App liest den Bon und schlägt die Produkte vor. Erst wenn du bestätigst, wird gespeichert. Ablaufdaten stehen nicht auf dem Bon, sie werden aus Richtwerten geschätzt und können geändert werden.</p>
 
-    <h3>Von Hand</h3>
+    <div id="pruefung" class="karte" hidden></div>
+
+    <h3>Von Hand eintragen</h3>
     <form id="form-hand" class="karte" autocomplete="off">
-      <label>Produkt
-        <input id="hand-name" list="produkt-vorschlaege" required placeholder="z. B. Händedesinfektion">
+      <label style="margin-top:0">Produkt
+        <input id="hand-name" list="produkt-vorschlaege" required placeholder="z. B. Haferflocken">
       </label>
       <datalist id="produkt-vorschlaege"></datalist>
       <div class="zeile">
@@ -80,14 +80,11 @@
           <input id="hand-mhd" type="date">
         </label>
       </div>
-      <label class="knopf ghost-breit">
-        Datum vom Etikett fotografieren
+      <label class="ghost-breit" id="label-mhd"><span id="ico-mhd"></span>Datum vom Etikett fotografieren
         <input id="foto-mhd" type="file" accept="image/*" capture="environment" hidden>
       </label>
-      <button type="submit" class="knopf">Eintragen</button>
+      <button type="submit" class="knopf" style="width:100%">Eintragen</button>
     </form>
-
-    <div id="pruefung" class="karte" hidden></div>
   </section>
 
   <!-- Verlauf -->
@@ -101,47 +98,64 @@
     <h2>Warnungen</h2>
     <div id="warnungen"></div>
 
-    <h2 class="abstand">Gemeinsamer Stand</h2>
+    <h3>Einstellungen</h3>
     <div class="karte">
-      <p id="sync-status" class="hint">–</p>
-      <button id="btn-sync" class="knopf ghost-breit" type="button">Jetzt abgleichen</button>
+      <label style="margin-top:0">Warnen, wenn ein Produkt in so vielen Tagen abläuft
+        <select id="warntage">
+          <option value="1">1 Tag</option>
+          <option value="3">3 Tage</option>
+          <option value="5">5 Tage</option>
+          <option value="7">7 Tage</option>
+        </select>
+      </label>
+      <label>Mein Name (für „Rausgenommen von“)
+        <input id="mein-name" type="text" placeholder="optional" autocomplete="off">
+      </label>
     </div>
 
-    <h2 class="abstand">Sicherung</h2>
+    <h3>Gemeinsamer Stand</h3>
     <div class="karte">
-      <button id="btn-export" class="knopf ghost-breit" type="button">Sicherung speichern (Datei)</button>
-      <label class="knopf ghost-breit">Sicherung wiederherstellen
+      <p id="sync-status" class="hint" style="margin:0">–</p>
+      <button id="btn-sync" class="ghost-breit" type="button">Jetzt abgleichen</button>
+    </div>
+
+    <h3>Sicherung</h3>
+    <div class="karte">
+      <button id="btn-export" class="ghost-breit" type="button" style="margin-top:0">Sicherung speichern (Datei)</button>
+      <label class="ghost-breit">Sicherung wiederherstellen
         <input id="btn-import" type="file" accept="application/json" hidden>
       </label>
     </div>
 
-    <h2 class="abstand">Hilfe</h2>
+    <h3>Hilfe</h3>
     <div class="karte text">
-      <p><strong>Rausnehmen:</strong> Produkt antippen, Anzahl stimmt, „Rausnehmen“. Wenn du etwas falsch angetippt hast, kommt unten „Rückgängig“.</p>
-      <p><strong>Geöffnet:</strong> Sobald eine Packung angebrochen ist. Die App rechnet dann die Haltbarkeit nach dem Öffnen dazu.</p>
-      <p><strong>Verbraucht:</strong> Die Packung ist leer oder weg. Sie verschwindet aus „Gerade in Benutzung“.</p>
-      <p><strong>Einkauf:</strong> Bon fotografieren, prüfen, eintragen. Ein Eintrag mit falschem Namen lässt sich vorher ändern.</p>
-      <p><strong>Gemeinsamer Stand:</strong> Alle Geräte einer Gruppe sehen dieselben Mengen. Ohne Netz wird auf dem Gerät gespeichert und beim nächsten Mal abgeglichen. Die Tabelle dafür steht in <code>supabase-kammer.sql</code>.</p>
+      <p><strong>Rausnehmen:</strong> Produkt antippen, Anzahl wählen, „Rausnehmen“. Danach siehst du es unter „Gerade in Benutzung“.</p>
+      <p><strong>Geöffnet:</strong> Sobald eine Packung angebrochen ist. Die App rechnet dann die kürzere Haltbarkeit nach dem Öffnen dazu.</p>
+      <p><strong>Verbraucht:</strong> Die Packung ist leer oder weg. Dann verschwindet sie aus „Gerade in Benutzung“.</p>
+      <p><strong>Einkauf:</strong> Bon fotografieren, prüfen, eintragen. Namen und Daten lassen sich vorher ändern.</p>
+      <p><strong>Fehler?</strong> Im Verlauf bei dem Eintrag „Rückgängig“ tippen.</p>
+      <p><strong>Gemeinsamer Stand:</strong> Alle Geräte einer Gruppe sehen dieselben Mengen. Ohne Netz wird auf dem Gerät gespeichert und beim nächsten Mal abgeglichen.</p>
     </div>
 
-    <h2 class="abstand">Neuigkeiten</h2>
+    <h3>Neuigkeiten</h3>
     <div class="karte text" id="neuigkeiten"></div>
   </section>
 </main>
 
 <nav class="tabs" aria-label="Bereiche">
-  <button type="button" data-view="kammer" class="tab">Kammer</button>
-  <button type="button" data-view="entnehmen" class="tab">Rausnehmen</button>
-  <button type="button" data-view="einkauf" class="tab">Einkauf</button>
-  <button type="button" data-view="verlauf" class="tab">Verlauf</button>
-  <button type="button" data-view="mehr" class="tab">Mehr</button>
+  <button type="button" data-view="kammer" class="tab"><span class="ico"></span>Kammer<span class="punkt" id="punkt-warn" hidden></span></button>
+  <button type="button" data-view="entnehmen" class="tab"><span class="ico"></span>Rausnehmen</button>
+  <button type="button" data-view="einkauf" class="tab"><span class="ico"></span>Einkauf</button>
+  <button type="button" data-view="verlauf" class="tab"><span class="ico"></span>Verlauf</button>
+  <button type="button" data-view="mehr" class="tab"><span class="ico"></span>Mehr</button>
 </nav>
 
-<dialog id="blatt">
+<dialog id="blatt" aria-label="Details">
+  <div class="griff"></div>
   <div class="blatt-inhalt" id="blatt-inhalt"></div>
 </dialog>
 
-<div id="toast" class="toast" hidden>
+<div id="toast" class="toast" hidden role="status" aria-live="polite">
   <span id="toast-text"></span>
   <button id="toast-knopf" type="button" class="toast-knopf"></button>
 </div>

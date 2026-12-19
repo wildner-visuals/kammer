@@ -7,7 +7,7 @@ const VERSION = 'kammer-v1';
 const SUPA = {
   url: 'https://oyesontlhecbtqshhgtk.supabase.co',
   key: 'sb_publishable_18GRmrCwrUodSpv_-oZXGQ_VgpPFkkk',   // öffentlicher Schlüssel, gleiche Datenbank wie Lager
-  tabelle: 'kammer_bestand'
+  tabelle: localStorage.getItem('kammer.tabelle') || 'kammer_bestand'   // nur für Tests umschaltbar
 };
 const TAG = 86400000;
 const $ = (id) => document.getElementById(id);
@@ -127,42 +127,50 @@ function produktSicht() {
   return { zeilen, benutzung: b.benutzung };
 }
 
-// Ampel: rot = heute/morgen oder abgelaufen, gelb = bis 3 Tage, grün = genug Zeit, grau = leer
+// Haltbarkeit: rot = bis morgen oder abgelaufen, gelb = innerhalb der Warnfrist, grün = genug Zeit, grau = leer
+const warntage = () => { const w = parseInt(localStorage.getItem('kammer.warntage'), 10); return [1, 3, 5, 7].includes(w) ? w : 3; };
+function kurzDatum(iso) { const [y, m, d] = iso.split('-'); return +y === new Date().getFullYear() ? `${+d}.${+m}.` : `${m}/${y}`; }
+function pilleText(t, iso, kurz) {
+  if (t < 0) return 'abgelaufen';
+  if (t === 0) return kurz ? 'heute' : 'läuft heute ab';
+  if (t === 1) return kurz ? 'morgen' : 'läuft morgen ab';
+  if (t <= warntage()) return kurz ? `in ${t} Tagen` : `läuft in ${t} Tagen ab`;
+  return 'bis ' + kurzDatum(iso);
+}
 function ampel(z) {
-  const tage = [];
-  for (const c of z.chargen) if (c.rest > 0 && c.mhd) tage.push(tageBis(c.mhd));
-  for (const u of z.benutzt) if (u.offenBis) tage.push(tageBis(u.offenBis));
-  if (!tage.length) return z.bestand > 0 ? { stufe: 'gruen', text: 'kein Ablaufdatum' } : { stufe: 'grau', text: 'leer' };
-  const t = Math.min(...tage);
-  let text;
-  if (t < 0) text = `seit ${-t} ${-t === 1 ? 'Tag' : 'Tagen'} abgelaufen`;
-  else if (t === 0) text = 'läuft heute ab';
-  else if (t === 1) text = 'läuft morgen ab';
-  else text = `läuft in ${t} Tagen ab`;
-  const stufe = t <= 1 ? 'rot' : t <= 3 ? 'gelb' : 'gruen';
-  return { stufe, text, tage: t };
+  const punkte = [];
+  for (const c of z.chargen) if (c.rest > 0 && c.mhd) punkte.push({ t: tageBis(c.mhd), iso: c.mhd });
+  for (const u of z.benutzt) if (u.offenBis) punkte.push({ t: tageBis(u.offenBis), iso: u.offenBis });
+  if (!punkte.length) return z.bestand > 0 ? { stufe: 'gruen', pille: 'ohne Datum', kurz: 'ohne Datum' } : { stufe: 'grau', pille: 'leer', kurz: 'leer' };
+  const m = punkte.reduce((a, b) => (b.t < a.t ? b : a));
+  const stufe = m.t <= 1 ? 'rot' : m.t <= warntage() ? 'gelb' : 'gruen';
+  return { stufe, pille: pilleText(m.t, m.iso), kurz: pilleText(m.t, m.iso, true), t: m.t };
 }
 const RANG = { rot: 0, gelb: 1, gruen: 2, grau: 3 };
+const nachAmpel = (x, y) => RANG[x.a.stufe] - RANG[y.a.stufe] || x.p.name.localeCompare(y.p.name, 'de');
 
 function warnungen() {
   const out = [];
   for (const z of produktSicht().zeilen) {
-    for (const c of z.chargen) if (c.rest > 0 && c.mhd && tageBis(c.mhd) <= 3) out.push({ name: z.p.name, t: tageBis(c.mhd), art: 'verschlossen', datum: c.mhd });
+    for (const c of z.chargen) if (c.rest > 0 && c.mhd && tageBis(c.mhd) <= warntage()) out.push({ name: z.p.name, t: tageBis(c.mhd), art: 'verschlossen', datum: c.mhd });
     for (const u of z.benutzt) if (u.offenBis && tageBis(u.offenBis) <= 1) out.push({ name: z.p.name, t: tageBis(u.offenBis), art: 'angebrochen', datum: u.offenBis });
   }
   return out.sort((a, b) => a.t - b.t);
 }
-function warnText(w) {
-  const wann = w.t < 0 ? `seit ${-w.t} ${-w.t === 1 ? 'Tag' : 'Tagen'} abgelaufen` : w.t === 0 ? 'läuft heute ab' : w.t === 1 ? 'läuft morgen ab' : `läuft in ${w.t} Tagen ab`;
-  return `${w.name} (${w.art}): ${wann}`;
-}
+const warnText = (w) => `${w.name} (${w.art}): ${pilleText(w.t, w.datum)}`;
+const symbolFuer = (p) => esc((p.name || '?').trim().charAt(0).toUpperCase());
 
 // ---- Ansichten --------------------------------------------------------
+let filterBestand = 'alle';
+
 function zeige(name) {
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.id !== 'v-' + name; });
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('aktiv', t.dataset.view === name));
   document.querySelector('.tabs').hidden = !gruppe;
-  $('gruppe-name').textContent = gruppe ? `Gruppe ${gruppe}` : 'Keine Gruppe gewählt';
+  $('btn-gruppe').hidden = !gruppe;
+  $('gruppe-kurz').textContent = gruppe ? 'Gruppe ' + gruppe : 'Gruppe';
+  $('gruppe-punkt').className = 'punkt' + (gruppe ? ' g' + gruppe : '');
+  $('gruppe-name').textContent = gruppe ? 'Speisekammer' : 'Keine Gruppe gewählt';
   renderAlles();
   window.scrollTo(0, 0);
 }
@@ -170,78 +178,94 @@ function zeige(name) {
 function renderAlles() {
   if (!gruppe) return;
   renderBestand(); renderEntnahme(); renderVerlauf(); renderMehr(); renderVorschlaege();
+  const w = warnungen();
+  $('punkt-warn').hidden = !w.length;
+  $('punkt-warn').textContent = w.length;
 }
 
 function renderBestand() {
   const q = norm($('suche-bestand').value);
-  const nurWarn = $('nur-warn').checked;
+  const alle = produktSicht().zeilen.map((z) => ({ ...z, a: ampel(z) }));
+  const bald = alle.filter((z) => z.a.stufe === 'rot' || z.a.stufe === 'gelb');
+  const leer = alle.filter((z) => z.bestand === 0 && !z.benutzt.length);
+  $('chips-bestand').innerHTML = [['alle', 'Alle', alle.length], ['bald', 'Bald ab', bald.length], ['leer', 'Leer', leer.length]]
+    .map(([k, t, n]) => `<button type="button" class="chip${filterBestand === k ? ' an' : ''}" data-filter="${k}" aria-pressed="${filterBestand === k}">${t}<span class="zaehler">${n}</span></button>`).join('');
+  const quelle = filterBestand === 'bald' ? bald : filterBestand === 'leer' ? leer : alle;
+  const liste = quelle.filter((z) => !q || norm(z.p.name).includes(q)).sort(nachAmpel);
   const w = warnungen();
-  let liste = produktSicht().zeilen.map((z) => ({ ...z, a: ampel(z) }))
-    .filter((z) => !q || norm(z.p.name).includes(q));
-  if (nurWarn) liste = liste.filter((z) => z.a.stufe === 'rot' || z.a.stufe === 'gelb');
-  liste.sort((x, y) => RANG[x.a.stufe] - RANG[y.a.stufe] || x.p.name.localeCompare(y.p.name, 'de'));
-  const banner = w.length ? `<div class="karte" style="border-left:6px solid var(--rot);margin-top:0">
-      <strong>${w.length} ${w.length === 1 ? 'Eintrag läuft' : 'Einträge laufen'} bald ab</strong>
-      <p class="hint" style="margin:4px 0 0">${w.slice(0, 4).map((x) => esc(warnText(x))).join('<br>')}</p></div>` : '';
-  const karten = liste.map((z) => `<button type="button" class="zeilenkarte ampel-${z.a.stufe}" data-produkt="${z.p.id}">
-      <span><span class="name">${esc(z.p.name)}</span><br>
-      <span class="klein">${esc(z.p.kategorie)} · ${esc(z.a.text)}${z.benutzt.length ? ' · ' + z.benutzt.length + ' angebrochen' : ''}</span></span>
-      <span class="zahl">${z.bestand}</span></button>`).join('');
-  $('bestand').innerHTML = banner + (liste.length
-    ? `<div class="liste">${karten}</div>`
-    : `<p class="leer">${q || nurWarn ? 'Nichts gefunden.' : 'Noch keine Produkte. Unter „Einkauf“ den ersten Bon eintragen.'}</p>`);
+  const band = w.length && filterBestand !== 'bald'
+    ? `<button type="button" class="band${w.some((x) => x.t <= 1) ? '' : ' gelb'}" data-filter="bald"><span>${w.length} ${w.length === 1 ? 'Eintrag läuft' : 'Einträge laufen'} bald ab<small>${esc(w.slice(0, 3).map((x) => x.name).join(', '))}</small></span></button>` : '';
+  const karte = (z) => `<button type="button" class="produkt ${z.a.stufe}${z.bestand === 0 && !z.benutzt.length ? ' leer-bestand' : ''}" data-produkt="${z.p.id}">
+      <span class="symbol">${symbolFuer(z.p)}</span>
+      <span><span class="name">${esc(z.p.name)}</span><span class="meta"><span class="pille ${z.a.stufe}">${esc(z.a.pille)}</span>${z.benutzt.length ? `<span>${z.benutzt.length} angebrochen</span>` : ''}</span></span>
+      <span class="zahl">${z.bestand}</span></button>`;
+  $('bestand').innerHTML = band + (liste.length
+    ? `<div class="liste">${liste.map(karte).join('')}</div>`
+    : `<p class="leer">${q || filterBestand !== 'alle' ? 'Nichts gefunden.' : 'Noch keine Produkte. Unter „Einkauf“ den ersten Bon eintragen.'}</p>`);
 }
 
 function renderEntnahme() {
   const q = norm($('suche-entnahme').value);
   const liste = produktSicht().zeilen.filter((z) => z.bestand > 0 && (!q || norm(z.p.name).includes(q)))
-    .map((z) => ({ ...z, a: ampel(z) }))
-    .sort((x, y) => RANG[x.a.stufe] - RANG[y.a.stufe] || x.p.name.localeCompare(y.p.name, 'de'));
+    .map((z) => ({ ...z, a: ampel(z) })).sort(nachAmpel);
   $('entnahme-liste').innerHTML = liste.length
-    ? `<div class="liste">${liste.map((z) => `<button type="button" class="zeilenkarte ampel-${z.a.stufe}" data-entnehmen="${z.p.id}">
-        <span><span class="name">${esc(z.p.name)}</span><br><span class="klein">${esc(z.a.text)}</span></span>
-        <span class="zahl">${z.bestand}</span></button>`).join('')}</div>`
+    ? `<div class="kacheln">${liste.map((z) => `<button type="button" class="kachel ${z.a.stufe}" data-entnehmen="${z.p.id}">
+        <span class="name">${esc(z.p.name)}</span>
+        <span class="fuss"><span class="pille ${z.a.stufe}">${esc(z.a.kurz)}</span><span class="zahl">${z.bestand}</span></span></button>`).join('')}</div>`
     : `<p class="leer">${q ? 'Nichts gefunden.' : 'Die Kammer ist leer.'}</p>`;
 
   const u = produktSicht().benutzung.sort((a, b) => a.zeit - b.zeit);
+  $('benutzung-titel').textContent = u.length ? `Gerade in Benutzung (${u.length})` : 'Gerade in Benutzung';
   $('benutzung').innerHTML = u.length
     ? `<div class="liste">${u.map((x) => {
         const p = doc.produkte[x.produktId];
-        const offen = x.geoeffnet ? `angebrochen, offen bis ${deutsch(x.offenBis)} · ` : '';
-        return `<div class="karte" style="margin:0">
-          <div class="name" style="font-weight:600">${esc(p ? p.name : '?')}</div>
-          <div class="klein" style="font-size:13px;color:var(--grau)">${esc(offen)}seit ${fmtKurz(x.zeit)}${x.person ? ' · ' + esc(x.person) : ''}</div>
-          <div class="zeilen-aktionen">
-            ${x.geoeffnet ? '' : `<button type="button" class="ghost" data-geoeffnet="${x.id}">Geöffnet</button>`}
-            <button type="button" data-verbraucht="${x.id}">Verbraucht</button>
-            <button type="button" class="ghost" data-zurueck="${x.id}">Zurück in die Kammer</button>
+        const stand = x.geoeffnet ? `angebrochen, offen bis ${deutsch(x.offenBis)}` : 'noch verschlossen';
+        return `<div class="karte benutzt">
+          <div><div class="name">${esc(p ? p.name : '?')}</div>
+          <div class="meta">${esc(stand)} · seit ${fmtKurz(x.zeit)}${x.person ? ' · ' + esc(x.person) : ''}</div></div>
+          <div class="aktionen">
+            ${x.geoeffnet ? '' : `<button type="button" class="rand" data-geoeffnet="${x.id}">Geöffnet</button>`}
+            <button type="button" class="${x.geoeffnet ? 'voll' : ''}" data-verbraucht="${x.id}">Verbraucht</button>
+            <button type="button" class="link voll" data-zurueck="${x.id}">Zurück in die Kammer</button>
           </div></div>`;
       }).join('')}</div>`
-    : '<p class="leer">Gerade nichts angebrochen.</p>';
+    : '<p class="leer">Gerade nichts angefangen.</p>';
 }
 
+function tagName(ms) {
+  const d = new Date(ms), h = new Date();
+  const diff = Math.round((Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) - Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / TAG);
+  if (diff === 0) return 'Heute';
+  if (diff === 1) return 'Gestern';
+  return ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
+}
+const EREIGNIS_ZEICHEN = { eingang: '+', entnommen: '−', geoeffnet: '◐', verbraucht: '✓', korrektur: '±' };
+
 function renderVerlauf() {
-  const b = berechne();
-  const liste = b.gueltig.slice().sort((x, y) => y.zeit - x.zeit).slice(0, 300);
+  const liste = berechne().gueltig.slice().sort((x, y) => y.zeit - x.zeit).slice(0, 300);
   const nameZu = (e) => {
     const pid = e.produktId || (e.ref && doc.ereignisse[e.ref] && doc.ereignisse[e.ref].produktId);
     return pid && doc.produkte[pid] ? doc.produkte[pid].name : '';
   };
-  $('verlauf').innerHTML = liste.length
-    ? `<div class="liste">${liste.map((e) => {
-        const name = nameZu(e);
-        const text = {
-          eingang: `Eingekauft: ${e.menge} × ${name}${e.mhd ? ' (haltbar bis ' + deutsch(e.mhd) + ')' : ''}`,
-          entnommen: `Rausgenommen: ${name}`,
-          geoeffnet: `Angebrochen: ${name}`,
-          verbraucht: `Verbraucht: ${name}`,
-          korrektur: `Korrigiert: ${name} (${e.delta > 0 ? '+' : ''}${e.delta})`
-        }[e.typ] || e.typ;
-        const person = e.person ? ' · ' + esc(e.person) : '';
-        return `<div class="zeilenkarte" style="cursor:default"><span><span class="name">${esc(text)}</span><br>
-          <span class="klein">${fmtKurz(e.zeit)}${person}</span></span></div>`;
-      }).join('')}</div>`
-    : '<p class="leer">Noch nichts eingetragen.</p>';
+  if (!liste.length) { $('verlauf').innerHTML = '<p class="leer">Noch nichts eingetragen.</p>'; return; }
+  let html = '', letzter = '';
+  for (const e of liste) {
+    const tag = tagName(e.zeit);
+    if (tag !== letzter) { html += `<div class="tag-kopf">${tag}</div>`; letzter = tag; }
+    const name = nameZu(e);
+    const text = {
+      eingang: `Eingekauft: ${e.menge} × ${name}`,
+      entnommen: `Rausgenommen: ${name}`,
+      geoeffnet: `Angebrochen: ${name}`,
+      verbraucht: `Verbraucht: ${name}`,
+      korrektur: `Korrigiert: ${name} (${e.delta > 0 ? '+' : ''}${e.delta})`
+    }[e.typ] || e.typ;
+    const d = new Date(e.zeit);
+    const zusatz = [`${pad(d.getHours())}:${pad(d.getMinutes())}`, e.typ === 'eingang' && e.mhd ? 'haltbar bis ' + deutsch(e.mhd) : '', e.person || ''].filter(Boolean).join(' · ');
+    html += `<div class="ereignis" data-ereignis="${e.id}"><span class="symbol">${EREIGNIS_ZEICHEN[e.typ] || '·'}</span>
+      <span><div class="was">${esc(text)}</div><div class="wann">${esc(zusatz)}</div></span></div>`;
+  }
+  $('verlauf').innerHTML = `<div class="liste">${html}</div>`;
 }
 
 function renderMehr() {
@@ -249,7 +273,10 @@ function renderMehr() {
   $('warnungen').innerHTML = w.length
     ? `<div class="karte text">${w.map((x) => `<p>${esc(warnText(x))}</p>`).join('')}</div>`
     : '<div class="karte"><p class="hint" style="margin:0">Alles im grünen Bereich.</p></div>';
-  $('neuigkeiten').innerHTML = `<p><strong>Version 1 (19.12.2026):</strong> Erste Fassung. Gruppen 1 bis 3, Bestand mit Ablauf-Ampel, Rausnehmen, Angebrochen und Verbraucht, Kassenbon-Foto mit Prüfung, Verlauf, Sicherung und gemeinsamer Stand.</p>`;
+  $('warntage').value = String(warntage());
+  if (document.activeElement !== $('mein-name')) $('mein-name').value = localStorage.getItem('kammer.person') || '';
+  $('neuigkeiten').innerHTML = `<p><strong>Version 2 (19.12.2026):</strong> Neue Gestaltung, Filter „Bald ab“ und „Leer“, Warnfrist einstellbar, Rückgängig im Verlauf, genauerer Abgleich.</p>
+    <p><strong>Version 1:</strong> Gruppen 1 bis 3, Bestand mit Ablauf-Ampel, Rausnehmen, Angebrochen und Verbraucht, Kassenbon-Foto mit Prüfung, Sicherung, gemeinsamer Stand.</p>`;
 }
 
 function renderVorschlaege() {
@@ -343,7 +370,7 @@ function blattEntnahme(pid) {
     </div>
     <label>Wer nimmt raus? (optional)<input id="person" type="text" value="${esc(person)}" placeholder="Name"></label>
     <button type="button" class="knopf" id="btn-raus" data-pid="${pid}">Rausnehmen</button>
-    <button type="button" class="ghost-breit" data-schliessen>Abbrechen</button>`);
+    <button type="button" class="link" style="width:100%" data-schliessen>Abbrechen</button>`);
 }
 
 function blattProdukt(pid) {
@@ -353,19 +380,19 @@ function blattProdukt(pid) {
   const chargen = z ? z.chargen.filter((c) => c.rest !== 0) : [];
   oeffneBlatt(`<h2>${esc(p.name)}</h2>
     <p class="hint">${esc(p.kategorie)} · Bestand ${z ? z.bestand : 0} · angebrochen ${z ? z.benutzt.length : 0}</p>
-    <h3>Im Bestand</h3>
-    ${chargen.length ? chargen.map((c) => `<div class="zeilenkarte" style="cursor:default;margin-bottom:8px">
-        <span><span class="name">${c.rest} ×</span><br><span class="klein">haltbar bis ${deutsch(c.mhd)} · eingetragen ${fmtKurz(c.zeit)}</span></span>
-        <span class="zeilen-aktionen" style="margin:0">
-          <button type="button" class="ghost small" data-korr="${c.id}" data-delta="-1" data-pid="${pid}">−1</button>
-          <button type="button" class="ghost small" data-korr="${c.id}" data-delta="1" data-pid="${pid}">+1</button>
+    <h3>Im Bestand (mit „−1“ und „+1“ korrigieren)</h3>
+    ${chargen.length ? chargen.map((c) => `<div class="charge">
+        <span><strong>${c.rest} ×</strong><br><span class="klein">haltbar bis ${deutsch(c.mhd)} · eingetragen ${fmtKurz(c.zeit)}</span></span>
+        <span class="paar">
+          <button type="button" class="weich small" data-korr="${c.id}" data-delta="-1" data-pid="${pid}" aria-label="eins weniger">−1</button>
+          <button type="button" class="weich small" data-korr="${c.id}" data-delta="1" data-pid="${pid}" aria-label="eins mehr">+1</button>
         </span></div>`).join('') : '<p class="hint">Nichts im Bestand.</p>'}
     <h3>Produkt</h3>
     <label>Name<input id="p-name" type="text" value="${esc(p.name)}"></label>
     <label>Haltbarkeit nach dem Öffnen (Tage)<input id="p-offen" type="number" min="1" value="${esc(p.oeffnungsTage || 7)}" inputmode="numeric"></label>
     <button type="button" class="knopf" id="btn-produkt-speichern" data-pid="${pid}">Speichern</button>
     <button type="button" class="knopf gefahr" id="btn-produkt-loeschen" data-pid="${pid}">Produkt löschen</button>
-    <button type="button" class="ghost-breit" data-schliessen>Schließen</button>`);
+    <button type="button" class="link voll" style="width:100%" data-schliessen>Schließen</button>`);
 }
 
 // ---- Kassenbon und Datum per Foto (OCR im Gerät, Tesseract) -------------
@@ -437,16 +464,16 @@ function zeigePruefung(html) {
 }
 function renderBonPruefung() {
   const an = bonEntwurf.filter((r) => r.an).length;
-  zeigePruefung(`<h3>Das habe ich erkannt. Willst du das alles eintragen?</h3>
-    <p class="hint">Prüf kurz Name, Menge und Haltbarkeit. Was nicht dazugehört, abwählen oder entfernen.</p>
-    ${bonEntwurf.map((r, i) => `<div class="bon-zeile">
+  zeigePruefung(`<h2 style="margin-top:0">Das habe ich erkannt</h2>
+    <p class="hint">Willst du das alles eintragen? Prüf kurz Name, Menge und Haltbarkeit. Was nicht dazugehört, abwählen oder entfernen.</p>
+    ${bonEntwurf.map((r, i) => `<div class="bon-zeile${r.an ? '' : ' aus'}">
       <input type="checkbox" data-bon-an="${i}" ${r.an ? 'checked' : ''} aria-label="übernehmen">
       <input type="text" data-bon-name="${i}" value="${esc(r.name)}" aria-label="Produktname">
       <input type="number" min="1" data-bon-menge="${i}" value="${r.menge}" inputmode="numeric" aria-label="Menge">
       <label class="mhd">Haltbar bis <input type="date" data-bon-mhd="${i}" value="${esc(r.mhd)}"></label>
       <button type="button" class="entfernen" data-bon-weg="${i}">Zeile entfernen</button>
     </div>`).join('')}
-    <div class="zeilen-aktionen">
+    <div class="leiste">
       <button type="button" id="bon-ok" ${an ? '' : 'disabled'}>${an} ${an === 1 ? 'Produkt' : 'Produkte'} eintragen</button>
       <button type="button" class="ghost" id="bon-abbruch">Abbrechen</button>
     </div>`);
@@ -548,12 +575,20 @@ function verdrahte() {
   }));
 
   $('suche-bestand').addEventListener('input', renderBestand);
-  $('nur-warn').addEventListener('change', renderBestand);
   $('suche-entnahme').addEventListener('input', renderEntnahme);
 
+  const filtern = (e) => {
+    const f = e.target.closest('[data-filter]');
+    if (f) { filterBestand = f.dataset.filter; renderBestand(); return true; }
+    return false;
+  };
+  $('chips-bestand').addEventListener('click', filtern);
   $('bestand').addEventListener('click', (e) => {
+    if (filtern(e)) return;
     const b = e.target.closest('[data-produkt]'); if (b) blattProdukt(b.dataset.produkt);
   });
+  $('warntage').addEventListener('change', () => { localStorage.setItem('kammer.warntage', $('warntage').value); renderAlles(); });
+  $('mein-name').addEventListener('input', () => localStorage.setItem('kammer.person', $('mein-name').value.trim()));
   $('entnahme-liste').addEventListener('click', (e) => {
     const b = e.target.closest('[data-entnehmen]'); if (b) blattEntnahme(b.dataset.entnehmen);
   });
@@ -644,7 +679,7 @@ function verdrahte() {
     const i = t.dataset.bonAn ?? t.dataset.bonName ?? t.dataset.bonMenge ?? t.dataset.bonMhd;
     if (i === undefined || !bonEntwurf[+i]) return;
     const r = bonEntwurf[+i];
-    if (t.dataset.bonAn !== undefined) r.an = t.checked;
+    if (t.dataset.bonAn !== undefined) { r.an = t.checked; renderBonPruefung(); }
     if (t.dataset.bonName !== undefined) r.name = t.value;
     if (t.dataset.bonMenge !== undefined) r.menge = Math.max(1, parseInt(t.value, 10) || 1);
     if (t.dataset.bonMhd !== undefined) r.mhd = t.value;
