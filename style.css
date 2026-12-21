@@ -212,3 +212,13 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .liste > :nth-child(5),.kacheln > :nth-child(5){animation-delay:.12s}
 .liste > :nth-child(n+6),.kacheln > :nth-child(n+6){animation-delay:.15s}
 .gruppe .nummer{box-shadow:0 4px 12px rgba(0,0,0,.18)}
+
+/* ---------- Feinschliff 21.12. ---------- */
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+button, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
+button { transition: scale .1s ease-out, filter .15s ease-out; }
+button:active:not(:disabled) { scale: .97; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.07); } }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }

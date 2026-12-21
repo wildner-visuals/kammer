@@ -23,3 +23,6 @@
 - **Logik:** Abgleich mit Konflikterkennung (PATCH nur wenn Stand unverändert, bis 4 Wiederholungen), Rückgängig im Verlauf, Fotos werden vor der Erkennung verkleinert, Bon-Namen werden ähnlichen Produkten zugeordnet, zweizeilige Bon-Positionen. Warum: zwei Handys gleichzeitig konnten sich sonst überschreiben.
 - **Getestet:** zwei getrennte Geräte (localhost/127.0.0.1) gleichzeitig gegen Testtabelle, beide sehen beide Einträge. Nicht getestet: echtes iPhone, echte Kamera.
 - **Offen:** Push-Funktion `push-abo` (anderes Supabase-Projekt) kennt „Kammer“ nicht in ihrer App-Liste; Eintrag nötig, sonst 400 bei Push-Anmeldung.
+
+## 21.12.2026 Feinschliff-Durchgang
+- Knöpfe reagieren beim Antippen, sauberere Überschriften, sichtbarer Tastaturfokus; wo vorhanden: Support/Account scrollen mit statt zu verdecken, Anmelde-Tor in App-Farbe mit Symbol. Warum: Julius wollte alle Apps schöner und feiner. Geprüft: Mac (headless, erfundene Daten), nicht am iPhone.
