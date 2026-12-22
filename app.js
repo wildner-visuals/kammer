@@ -335,7 +335,7 @@ function renderMehr() {
     : '<div class="karte"><p class="hint" style="margin:0">Alles im grünen Bereich.</p></div>';
   $('warntage').value = String(warntage());
   if (document.activeElement !== $('mein-name')) $('mein-name').value = localStorage.getItem('kammer.person') || '';
-  $('neuigkeiten').innerHTML = `<p><strong>Version 3 (22.12.2026):</strong> Du siehst beim Eintragen sofort, welches Datum geschätzt wird. Unter „Leer“ teilst du die Liste zum Nachkaufen. Beim Wechseln der Gruppe bleibt alles sauber getrennt. Der Kassenbon erkennt jetzt auch „Hähnchenbrust“ oder „Nutella“.</p>
+  $('neuigkeiten').innerHTML = `<p><strong>Hintergrund (22.12.2026):</strong> Vorratsgläser schweben jetzt durch die App.</p><p><strong>Version 3 (22.12.2026):</strong> Du siehst beim Eintragen sofort, welches Datum geschätzt wird. Unter „Leer“ teilst du die Liste zum Nachkaufen. Beim Wechseln der Gruppe bleibt alles sauber getrennt. Der Kassenbon erkennt jetzt auch „Hähnchenbrust“ oder „Nutella“.</p>
     <p><strong>Version 2 (19.12.2026):</strong> Neue Gestaltung, Filter „Bald ab“ und „Leer“, Warnfrist einstellbar, Rückgängig im Verlauf, genauerer Abgleich.</p>
     <p><strong>Version 1:</strong> Gruppen 1 bis 3, Bestand mit Ablauf-Ampel, Rausnehmen, Angebrochen und Verbraucht, Kassenbon-Foto mit Prüfung, Sicherung, gemeinsamer Stand.</p>`;
 }
