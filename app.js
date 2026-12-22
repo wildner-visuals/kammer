@@ -31,15 +31,18 @@ const uhrzeit = () => { const d = new Date(); return `${pad(d.getHours())}:${pad
 
 // Richtwerte aus Kassenbon-Namen: Haltbarkeit ungeöffnet (Tage) und nach dem Öffnen (Tage). Schätzung, keine Garantie.
 const RICHTWERTE = [
+  [/tomatenmark|passierte|gehackte tomaten|dosentomaten|konserve/i, 'Konserven', 730, 5],
+  [/saft\b|nektar|schorle/i, 'Getränke', 180, 5],
+  [/chips|flips/i, 'Süßes/Snacks', 120, 14],
   [/milch|sahne|schmand|kefir/i, 'Milchprodukt', 10, 3],
   [/joghurt|quark|skyr|pudding/i, 'Milchprodukt', 14, 3],
   [/käse|kaese|gouda|mozzarella|emmentaler/i, 'Käse', 30, 7],
   [/butter|margarine/i, 'Fett', 60, 30],
-  [/eier/i, 'Eier', 28, 7],
+  [/eier(?!nudel|spätzle|salat|likör)/i, 'Eier', 28, 7],
   [/brot|brötchen|broetchen|toast|baguette|semmel/i, 'Brot', 5, 3],
   [/hack|fleisch|hähnchen|haehnchen|huhn|schnitzel|lachs|fisch|geflügel|gefluegel/i, 'Fleisch/Fisch', 2, 2],
   [/wurst|schinken|aufschnitt|salami/i, 'Wurst', 7, 3],
-  [/salat|obst|apfel|banane|birne|orange|gemüse|gemuese|tomate|gurke|paprika|möhre|moehre|karotte|kartoffel|zwiebel|zitrone/i, 'Obst/Gemüse', 7, 3],
+  [/salat|obst|apfel|äpfel|banane|birne|orange|gemüse|gemuese|tomate|gurke|paprika|möhre|moehre|karotte|kartoffel|zwiebel|zitrone/i, 'Obst/Gemüse', 7, 3],
   [/saft|limo|cola|sprudel|mineral|wasser|schorle|getränk|getraenk/i, 'Getränke', 180, 5],
   [/konserve|dose|bohnen|mais|tomatenmark|ravioli|erbsen/i, 'Konserven', 730, 3],
   [/nudel|pasta|spaghetti|reis|couscous|haferflocken/i, 'Trockenware', 365, 30],
@@ -107,10 +110,17 @@ let bonEntwurf = [];
 let undoFn = null;
 const KEY = (g) => 'kammer.v1.g' + g;
 
+// Die Daten kommen auch von anderen Geräten und aus Dateien: unbrauchbare Einträge weglassen
+function sauber(d) {
+  const ok = (id) => /^[\w-]+$/.test(id), aus = { produkte: {}, ereignisse: {} };
+  for (const [id, p] of Object.entries((d && d.produkte) || {})) if (ok(id) && p) aus.produkte[id] = { ...p, id, name: String(p.name || 'Ohne Namen') };
+  for (const [id, e] of Object.entries((d && d.ereignisse) || {})) if (ok(id) && e) aus.ereignisse[id] = { ...e, id, ...(e.menge === undefined ? {} : { menge: Math.max(0, Number(e.menge) || 0) }), ...(e.delta === undefined ? {} : { delta: Number(e.delta) || 0 }) };
+  return aus;
+}
 function ladeDoc() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY(gruppe)));
-    return d && d.produkte && d.ereignisse ? d : { produkte: {}, ereignisse: {} };
+    return sauber(d);
   } catch (e) { return { produkte: {}, ereignisse: {} }; }
 }
 function speichern() {
@@ -247,7 +257,8 @@ function renderBestand() {
       <span class="symbol">${symbolFuer(z.p)}</span>
       <span><span class="name">${esc(z.p.name)}</span><span class="meta"><span class="pille ${z.a.stufe}">${esc(z.a.pille)}</span>${z.benutzt.length ? `<span>${z.benutzt.length} angebrochen</span>` : ''}</span></span>
       <span class="zahl">${z.bestand}</span></button>`;
-  $('bestand').innerHTML = band + (liste.length
+  const nach = filterBestand === 'leer' && leer.length ? '<button type="button" class="ghost-breit" data-nachkauf style="margin:0 0 12px">Als Einkaufsliste teilen</button>' : '';
+  $('bestand').innerHTML = band + nach + (liste.length
     ? `<div class="liste">${liste.map(karte).join('')}</div>`
     : leerHinweis(q || filterBestand !== 'alle' ? 'Nichts gefunden.' : 'Noch keine Produkte. Unter „Einkauf“ den ersten Bon eintragen.'));
 }
@@ -324,7 +335,8 @@ function renderMehr() {
     : '<div class="karte"><p class="hint" style="margin:0">Alles im grünen Bereich.</p></div>';
   $('warntage').value = String(warntage());
   if (document.activeElement !== $('mein-name')) $('mein-name').value = localStorage.getItem('kammer.person') || '';
-  $('neuigkeiten').innerHTML = `<p><strong>Version 2 (19.12.2026):</strong> Neue Gestaltung, Filter „Bald ab“ und „Leer“, Warnfrist einstellbar, Rückgängig im Verlauf, genauerer Abgleich.</p>
+  $('neuigkeiten').innerHTML = `<p><strong>Version 3 (22.12.2026):</strong> Du siehst beim Eintragen sofort, welches Datum geschätzt wird. Unter „Leer“ teilst du die Liste zum Nachkaufen. Der Kassenbon erkennt jetzt auch „Hähnchenbrust“ oder „Nutella“.</p>
+    <p><strong>Version 2 (19.12.2026):</strong> Neue Gestaltung, Filter „Bald ab“ und „Leer“, Warnfrist einstellbar, Rückgängig im Verlauf, genauerer Abgleich.</p>
     <p><strong>Version 1:</strong> Gruppen 1 bis 3, Bestand mit Ablauf-Ampel, Rausnehmen, Angebrochen und Verbraucht, Kassenbon-Foto mit Prüfung, Sicherung, gemeinsamer Stand.</p>`;
 }
 
@@ -332,6 +344,16 @@ function renderVorschlaege() {
   $('produkt-vorschlaege').innerHTML = Object.values(doc.produkte).filter((p) => !p.geloescht)
     .sort((a, b) => a.name.localeCompare(b.name, 'de'))
     .map((p) => `<option value="${esc(p.name)}"></option>`).join('');
+}
+
+// Alles, was leer ist, als Text zum Verschicken
+async function nachkaufTeilen() {
+  const namen = produktSicht().zeilen.filter((z) => z.bestand === 0 && !z.benutzt.length).map((z) => z.p.name).sort((a, b) => a.localeCompare(b, 'de'));
+  const text = `Einkaufsliste Kammer\n${namen.map((n) => '• ' + n).join('\n')}`;
+  try {
+    if (navigator.share) return await navigator.share({ text });
+    await navigator.clipboard.writeText(text); toast('Liste kopiert');
+  } catch (e) { if (e.name !== 'AbortError') toast('Teilen ging nicht.'); }
 }
 
 // ---- Aktionen ---------------------------------------------------------
@@ -396,6 +418,7 @@ function zurueckLegen(id) {
 }
 function korrigiere(chargeId, delta, pid) {
   const c = berechne().chargen[chargeId];
+  if (delta < 0 && (!c || c.rest <= 0)) return;
   ereignis('korrektur', { produktId: pid, chargeId, delta });
   speichern(); renderAlles();
   if (c) blattProdukt(pid);
@@ -482,7 +505,7 @@ async function liesText(datei, fortschritt) {
   finally { await w.terminate(); }
 }
 
-const STOPP = /summe|gesamt|total|zu zahlen|zahlung|bar\b|\bec\b|girocard|karte|visa|master|mwst|mehrwert|steuer|netto|brutto|rückgeld|rueckgeld|wechselgeld|rabatt|datum|uhr|tse|bon\b|kasse|beleg|danke|willkommen|tel|www|iban|ust|filiale|pfand|eur\b|betrag|bezahlt|bonus|payback/i;
+const STOPP = /summe|gesamt|total|zu zahlen|zahlung|\bbar\b|\bec\b|girocard|karte|visa|master|mwst|mehrwert|steuer|netto|brutto|rückgeld|rueckgeld|wechselgeld|rabatt|datum|\buhr|\btse\b|bon\b|kasse\b|\bbeleg\b|danke|willkommen|\btel\b|www|iban|\bust\b|ust-|filiale|pfand|eur\b|betrag|bezahlt|bonus|payback/i;
 function bonZeilenErkennen(text) {
   const out = [];
   let vorher = '';
@@ -557,6 +580,7 @@ function setSync(t) { $('sync-status').textContent = t; }
 function planeAbgleich() { clearTimeout(abgleichTimer); abgleichTimer = setTimeout(abgleichen, 1500); }
 
 function zusammenfuehren(a, b) {
+  b = sauber(b);
   const out = { produkte: { ...(a.produkte || {}) }, ereignisse: { ...(a.ereignisse || {}) } };
   for (const [id, p] of Object.entries(b.produkte || {})) {
     const o = out.produkte[id];
@@ -700,6 +724,7 @@ function verdrahte() {
   $('chips-bestand').addEventListener('click', filtern);
   $('bestand').addEventListener('click', (e) => {
     if (filtern(e)) return;
+    if (e.target.closest('[data-nachkauf]')) return nachkaufTeilen();
     const b = e.target.closest('[data-produkt]'); if (b) blattProdukt(b.dataset.produkt);
   });
   $('warntage').addEventListener('change', () => { localStorage.setItem('kammer.warntage', $('warntage').value); renderAlles(); });
@@ -751,6 +776,12 @@ function verdrahte() {
   });
 
   // Einkauf von Hand
+  const schaetzung = () => {
+    const name = $('hand-name').value.trim();
+    $('hand-schaetzung').textContent = name && !$('hand-mhd').value ? `Ohne Datum wird geschätzt: haltbar bis ${deutsch(addTageIso(heuteIso(), richtwert(name).mhdTage))} (${richtwert(name).kategorie})` : '';
+  };
+  ['hand-name', 'hand-mhd'].forEach((id) => $(id).addEventListener('input', schaetzung));
+  $('form-hand').addEventListener('reset', () => { $('hand-schaetzung').textContent = ''; });
   $('form-hand').addEventListener('submit', (e) => {
     e.preventDefault();
     const name = $('hand-name').value.trim();
