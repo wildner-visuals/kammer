@@ -32,3 +32,8 @@
 - Neu: Schätzdatum erscheint schon beim Tippen, unter „Leer“ die Liste zum Nachkaufen teilen.
 - Warum: tiefe Prüfung, Wunsch Julius.
 - Offen: Gruppen 1–3 sind ohne Code für jeden mit der Adresse les- und schreibbar (Stand aus Version 1, braucht Datenbankänderung). Echtes iPhone und Kamera nicht getestet.
+
+## 22.12.2026, Gruppenwechsel beim Abgleich (SW v5)
+- Behoben: Wer während eines laufenden Abgleichs die Gruppe wechselte, konnte Daten der alten Gruppe in die neue mischen. Der alte Abgleich bricht jetzt ab und die neue Gruppe wird danach abgeglichen. Speicherformat unverändert.
+- Warum: bei der tiefen Prüfung gesehen.
+- Offen: schon vermischte Einträge (falls passiert) räumt die App nicht selbst auf.

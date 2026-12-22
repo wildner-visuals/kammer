@@ -335,7 +335,7 @@ function renderMehr() {
     : '<div class="karte"><p class="hint" style="margin:0">Alles im grünen Bereich.</p></div>';
   $('warntage').value = String(warntage());
   if (document.activeElement !== $('mein-name')) $('mein-name').value = localStorage.getItem('kammer.person') || '';
-  $('neuigkeiten').innerHTML = `<p><strong>Version 3 (22.12.2026):</strong> Du siehst beim Eintragen sofort, welches Datum geschätzt wird. Unter „Leer“ teilst du die Liste zum Nachkaufen. Der Kassenbon erkennt jetzt auch „Hähnchenbrust“ oder „Nutella“.</p>
+  $('neuigkeiten').innerHTML = `<p><strong>Version 3 (22.12.2026):</strong> Du siehst beim Eintragen sofort, welches Datum geschätzt wird. Unter „Leer“ teilst du die Liste zum Nachkaufen. Beim Wechseln der Gruppe bleibt alles sauber getrennt. Der Kassenbon erkennt jetzt auch „Hähnchenbrust“ oder „Nutella“.</p>
     <p><strong>Version 2 (19.12.2026):</strong> Neue Gestaltung, Filter „Bald ab“ und „Leer“, Warnfrist einstellbar, Rückgängig im Verlauf, genauerer Abgleich.</p>
     <p><strong>Version 1:</strong> Gruppen 1 bis 3, Bestand mit Ablauf-Ampel, Rausnehmen, Angebrochen und Verbraucht, Kassenbon-Foto mit Prüfung, Sicherung, gemeinsamer Stand.</p>`;
 }
@@ -604,7 +604,8 @@ async function abgleichen() {
   laeuft = true;
   setSync('Gleiche ab …');
   const kopf = { apikey: SUPA.key, Authorization: 'Bearer ' + SUPA.key };
-  const zeilenUrl = `${SUPA.url}/rest/v1/${SUPA.tabelle}?id=eq.gruppe-${gruppe}`;
+  const g = gruppe;   // wird während des Abgleichs die Gruppe gewechselt, darf nichts davon in die neue wandern
+  const zeilenUrl = `${SUPA.url}/rest/v1/${SUPA.tabelle}?id=eq.gruppe-${g}`;
   try {
     // Bis zu 4 Versuche: schreibt ein anderes Gerät dazwischen, lesen wir neu und führen erneut zusammen.
     for (let versuch = 0; versuch < 4; versuch++) {
@@ -612,6 +613,7 @@ async function abgleichen() {
       if (r.status === 404) throw Object.assign(new Error('fehlt'), { fehlt: true });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const zeile = (await r.json())[0];
+      if (gruppe !== g) break;
       if (zeile && zeile.data) doc = zusammenfuehren(doc, zeile.data);
       localStorage.setItem(KEY(gruppe), JSON.stringify(doc));
       if (zeile && zeile.data && gleicherStand(doc, zeile.data)) break;   // nichts Neues zu schreiben
@@ -637,9 +639,11 @@ async function abgleichen() {
       if (ok) break;
       if (versuch === 3) throw new Error('gerade viel los, gleich nochmal');
     }
+    if (gruppe !== g) return planeAbgleich();
     setSync('Gemeinsam abgeglichen um ' + uhrzeit());
     renderAlles();
   } catch (e) {
+    if (gruppe !== g) return planeAbgleich();
     setSync(e.fehlt
       ? 'Der gemeinsame Stand ist noch nicht eingerichtet (siehe Hilfe). Bis dahin nur auf diesem Gerät.'
       : 'Abgleich nicht möglich (' + e.message + '). Gespeichert auf diesem Gerät.');
