@@ -257,7 +257,7 @@ function renderBestand() {
   const w = warnungen();
   const band = w.length && filterBestand !== 'bald'
     ? `<button type="button" class="band${w.some((x) => x.t <= 1) ? '' : ' gelb'}" data-filter="bald">${ico('warn')}<span>${w.length} ${w.length === 1 ? 'Eintrag läuft' : 'Einträge laufen'} bald ab<small>${esc(w.slice(0, 3).map((x) => x.name).join(', '))}</small></span></button>` : '';
-  const karte = (z) => `<button type="button" class="produkt ${z.a.stufe}${z.bestand === 0 && !z.benutzt.length ? ' leer-bestand' : ''}" data-produkt="${z.p.id}">
+  const karte = (z) => `<button type="button" class="produkt ${z.a.stufe}${z.bestand === 0 && !z.benutzt.length ? ' leer-bestand' : ''}" data-produkt="${esc(z.p.id)}">
       <span class="symbol">${symbolFuer(z.p)}</span>
       <span><span class="name">${esc(z.p.name)}</span><span class="meta"><span class="pille ${z.a.stufe}">${esc(z.a.pille)}</span>${z.benutzt.length ? `<span>${z.benutzt.length} angebrochen</span>` : ''}</span></span>
       <span class="zahl">${z.bestand}</span></button>`;
@@ -272,7 +272,7 @@ function renderEntnahme() {
   const liste = produktSicht().zeilen.filter((z) => z.bestand > 0 && (!q || norm(z.p.name).includes(q)))
     .map((z) => ({ ...z, a: ampel(z) })).sort(nachAmpel);
   $('entnahme-liste').innerHTML = liste.length
-    ? `<div class="kacheln">${liste.map((z) => `<button type="button" class="kachel ${z.a.stufe}${blitzId === z.p.id ? ' blitz' : ''}" data-entnehmen="${z.p.id}">
+    ? `<div class="kacheln">${liste.map((z) => `<button type="button" class="kachel ${z.a.stufe}${blitzId === z.p.id ? ' blitz' : ''}" data-entnehmen="${esc(z.p.id)}">
         <span class="name">${esc(z.p.name)}</span>
         <span class="fuss"><span class="pille ${z.a.stufe}">${esc(z.a.kurz)}</span><span class="zahl">${z.bestand}</span></span></button>`).join('')}</div>`
     : leerHinweis(q ? 'Nichts gefunden.' : 'Die Kammer ist leer.');

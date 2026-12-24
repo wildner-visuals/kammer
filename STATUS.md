@@ -1,3 +1,6 @@
+## 24.12.2026: Produkt-IDs abgesichert
+- IDs laufen durch `esc()`. Warum: Daten aus der Gruppe sind fremd (Fable-Check 1.4). Am Gerät nicht geprüft.
+
 ## 24.12.2026: Fehlerbehebung (kammer-v8)
 - Milch wird nicht mehr auf Milchreis gebucht, Bonbon wird erkannt, Abzüge sind keine Ware, geöffnet gilt höchstens bis zum aufgedruckten Datum, „Rückgängig“ endet beim Gruppenwechsel, Fehlerseiten kommen nicht in den Offline-Speicher. Warum: falscher Bestand.
 - Geprüft am Mac mit erfundenen Daten, nicht am iPhone.
