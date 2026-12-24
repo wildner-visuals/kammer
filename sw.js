@@ -1,5 +1,5 @@
 // Version erhöhen, wenn sich Dateien ändern
-const VERSION = 'kammer-v7';
+const VERSION = 'kammer-v8';
 const FILES = ['szene.js', './', 'index.html', 'style.css', 'app.js', 'zoomsperre.js', 'push.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -14,8 +14,7 @@ self.addEventListener('fetch', (e) => {
   if (new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request.url, { cache: 'no-cache' }).then((r) => {
-      const copy = r.clone();
-      caches.open(VERSION).then((c) => c.put(e.request, copy));
+      if (r.ok) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
       return r;
     }).catch(() => caches.match(e.request))
   );

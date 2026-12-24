@@ -1,3 +1,7 @@
+## 24.12.2026: Fehlerbehebung (kammer-v8)
+- Milch wird nicht mehr auf Milchreis gebucht, Bonbon wird erkannt, Abzüge sind keine Ware, geöffnet gilt höchstens bis zum aufgedruckten Datum, „Rückgängig“ endet beim Gruppenwechsel, Fehlerseiten kommen nicht in den Offline-Speicher. Warum: falscher Bestand.
+- Geprüft am Mac mit erfundenen Daten, nicht am iPhone.
+
 ## 22.12.2026 abends: Lebender Hintergrund
 - Neu: `szene.js` (gemeinsamer Baustein aus `_gemeinsam`), Motiv: Vorratsgläser. Warum: Julius wollte alle Apps und Websites schöner, mit Animation im Hintergrund; jede soll ein eigenes, passendes Motiv haben.
 - 30 Bilder pro Sekunde, Pause beim Scrollen und im Hintergrund, Standbild bei „Bewegung reduzieren“. Warum: Akku und Lesbarkeit.

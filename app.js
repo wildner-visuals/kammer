@@ -138,8 +138,10 @@ function produktFinden(name) {
   const alle = Object.values(doc.produkte).filter((p) => !p.geloescht);
   const genau = alle.find((p) => norm(p.name) === n);
   if (genau || n.length < 4) return genau || null;
-  // Bon-Namen sind oft gekürzt („Haferfl.“) oder länger („Milch H-Milch“): Anfang gleich = dasselbe Produkt
-  const ähnlich = alle.filter((p) => { const m = norm(p.name); return m.length >= 4 && (m.startsWith(n.replace(/\.$/, '')) || n.startsWith(m)); });
+  // Bon-Namen sind oft gekürzt („Haferfl.“) oder länger („Milch H-Milch“): Anfang gleich = dasselbe Produkt.
+  // Ohne Punkt zählen nur ganze Wörter, sonst landet „Milch“ bei „Milchreis“ und „Apfelsaft“ bei „Apfel“
+  const kurz = n.endsWith('.') ? n.slice(0, -1) : n + ' ';
+  const ähnlich = alle.filter((p) => { const m = norm(p.name); return m.length >= 4 && (m.startsWith(kurz) || n.startsWith(m + ' ')); });
   return ähnlich.length === 1 ? ähnlich[0] : null;
 }
 function produktFuerName(name) {
@@ -167,8 +169,10 @@ function berechne() {
   const benutzung = entnahmen.filter((e) => !verbraucht.has(e.id)).map((e) => {
     const p = doc.produkte[e.produktId];
     const g = geoeffnetAm[e.id] || null;
+    const mhd = chargen[e.chargeId].mhd;   // Öffnen verlängert nie über das aufgedruckte Datum hinaus
+    const offen = g ? addTageIso(isoVon(new Date(g)), (p && p.oeffnungsTage) || 7) : null;
     return { id: e.id, produktId: e.produktId, zeit: e.zeit, geoeffnet: g,
-      offenBis: g ? addTageIso(isoVon(new Date(g)), (p && p.oeffnungsTage) || 7) : null, person: e.person || '' };
+      offenBis: offen && mhd && mhd < offen ? mhd : offen, person: e.person || '' };
   });
   return { chargen, benutzung, gueltig };
 }
@@ -505,7 +509,7 @@ async function liesText(datei, fortschritt) {
   finally { await w.terminate(); }
 }
 
-const STOPP = /summe|gesamt|total|zu zahlen|zahlung|\bbar\b|\bec\b|girocard|karte|visa|master|mwst|mehrwert|steuer|netto|brutto|rückgeld|rueckgeld|wechselgeld|rabatt|datum|\buhr|\btse\b|bon\b|kasse\b|\bbeleg\b|danke|willkommen|\btel\b|www|iban|\bust\b|ust-|filiale|pfand|eur\b|betrag|bezahlt|bonus|payback/i;
+const STOPP = /summe|gesamt|total|zu zahlen|zahlung|\bbar\b|\bec\b|girocard|karte|visa|master|mwst|mehrwert|steuer|netto|brutto|rückgeld|rueckgeld|wechselgeld|rabatt|datum|\buhr|\btse\b|\b(?:kassen)?bon\b|kasse\b|\bbeleg\b|danke|willkommen|\btel\b|www|iban|\bust\b|ust-|filiale|pfand|eur\b|betrag|bezahlt|bonus|payback/i;
 function bonZeilenErkennen(text) {
   const out = [];
   let vorher = '';
@@ -520,6 +524,7 @@ function bonZeilenErkennen(text) {
     let name = m[1].replace(/^\d+\s*[xX×]\s*/, '').replace(/^\d{4,}\s+/, '').replace(/[*#]+/g, '').replace(/\s{2,}/g, ' ').trim();
     if (!/[A-Za-zÄÖÜäöüß]{3,}/.test(name) && vorher) name = vorher.replace(/[*#]+/g, '').trim();   // Name stand eine Zeile höher
     vorher = '';
+    if (m[2][0] === '-') continue;   // Abzug, keine Ware
     name = name.replace(/\s+\d+([.,]\d+)?\s*(%|ml|cl|kg|l|g|stk)(\s.*)?$/i, '').trim();   // „Milch 3,5% 1l“ -> „Milch“
     if (!/[A-Za-zÄÖÜäöüß]{3,}/.test(name) || STOPP.test(name)) continue;
     name = name.slice(0, 40);
@@ -718,6 +723,7 @@ function verdrahte() {
   document.querySelectorAll('.gruppe').forEach((b) => b.addEventListener('click', () => {
     gruppe = b.dataset.gruppe;
     localStorage.setItem('kammer.gruppe', gruppe);
+    undoFn = null; $('toast').hidden = true;   // „Rückgängig“ gehört noch zur alten Gruppe
     doc = ladeDoc();
     zeige('kammer');
     abgleichen();
@@ -811,7 +817,7 @@ function verdrahte() {
     toast('Lese das Datum …');
     try {
       const iso = datumAusText(await liesText(f));
-      if (iso) { $('hand-mhd').value = iso; toast('Haltbar bis ' + deutsch(iso) + ' übernommen'); }
+      if (iso) { $('hand-mhd').value = iso; schaetzung(); toast('Haltbar bis ' + deutsch(iso) + ' übernommen'); }
       else toast('Kein Datum erkannt. Bitte von Hand eintragen.');
     } catch (err) { toast(err.message); }
   });
