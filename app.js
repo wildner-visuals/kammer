@@ -670,6 +670,13 @@ async function wiederherstellen(datei) {
 }
 
 // ---- Erinnerung beim Öffnen (einmal am Tag) -----------------------------
+// Eigener Service Worker statt „.ready“: das könnte beim ersten Öffnen den von Jarvis liefern
+async function eigenerWorker() {
+  const reg = await navigator.serviceWorker.register('sw.js');
+  const w = reg.installing || reg.waiting;
+  if (!reg.active && w) await new Promise((fertig) => w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') fertig(); }));
+  return reg;
+}
 async function erinnerungAmTag() {
   const w = warnungen();
   if (!w.length || !('Notification' in window) || Notification.permission !== 'granted') return;
@@ -677,7 +684,7 @@ async function erinnerungAmTag() {
   if (localStorage.getItem(merker) === heuteIso()) return;
   localStorage.setItem(merker, heuteIso());
   try {
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await eigenerWorker();
     await reg.showNotification(`Kammer Gruppe ${gruppe}: ${w.length} ${w.length === 1 ? 'Eintrag läuft' : 'Einträge laufen'} bald ab`, {
       body: w.slice(0, 3).map((x) => x.name).join(', '), tag: 'kammer-ablauf', data: { url: './' }
     });
