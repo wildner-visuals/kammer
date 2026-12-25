@@ -107,6 +107,7 @@ let gruppe = localStorage.getItem('kammer.gruppe');
 if (!GRUPPEN.includes(gruppe)) gruppe = null;
 let doc = { produkte: {}, ereignisse: {} };
 let bonEntwurf = [];
+const bons = {};   // Prüfliste je Gruppe, damit ein Bon nicht in der falschen Gruppe landet
 let undoFn = null;
 const KEY = (g) => 'kammer.v1.g' + g;
 
@@ -583,7 +584,14 @@ function renderBonPruefung() {
     </div>`);
 }
 
-function renderVorschau(text) { zeigePruefung(`<p class="hint">${text}</p>`); }
+// Zeigt nur den Bon der gewählten Gruppe; die anderen bleiben liegen
+function bonZeigen() {
+  const b = bons[gruppe];
+  bonEntwurf = (b && b.zeilen) || [];
+  if (!b) $('pruefung').hidden = true;
+  else if (b.zeilen) renderBonPruefung();
+  else zeigePruefung(`<p class="hint">${b.hinweis}</p>`);
+}
 
 // ---- Gemeinsamer Stand (Supabase) -------------------------------------
 let abgleichTimer = null, laeuft = false;
@@ -732,6 +740,7 @@ function verdrahte() {
     undoFn = null; $('toast').hidden = true;   // „Rückgängig“ gehört noch zur alten Gruppe
     doc = ladeDoc();
     zeige('kammer');
+    bonZeigen();
     abgleichen();
     erinnerungAmTag();
   }));
@@ -832,16 +841,19 @@ function verdrahte() {
   $('foto-bon').addEventListener('change', async (e) => {
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
-    zeigePruefung(`<p class="hint">Ich lese den Bon … <span id="ocr-stand">0</span> %</p>`);
+    const g = gruppe;   // der Bon gehört zu dieser Gruppe, auch wenn beim Lesen gewechselt wird
+    const bon = bons[g] = { hinweis: 'Ich lese den Bon … <span id="ocr-stand">0</span> %' };
+    bonZeigen();
+    const fertig = () => { if (bons[g] === bon && gruppe === g) bonZeigen(); };
     try {
-      const text = await liesText(f, (p) => { const el = $('ocr-stand'); if (el) el.textContent = p; });
+      const text = await liesText(f, (p) => { const el = $('ocr-stand'); if (el && bons[gruppe] === bon) el.textContent = p; });
       const zeilen = bonZeilenErkennen(text);
-      if (!zeilen.length) { renderVorschau('Ich habe auf dem Bon keine Produkte gefunden. Bitte von Hand eintragen oder ein schärferes Foto machen.'); return; }
-      bonEntwurf = zeilen.map((z) => ({ ...z, mhd: addTageIso(heuteIso(), richtwert(z.name).mhdTage), an: true }));
-      renderBonPruefung();
+      if (!zeilen.length) bon.hinweis = 'Ich habe auf dem Bon keine Produkte gefunden. Bitte von Hand eintragen oder ein schärferes Foto machen.';
+      else bon.zeilen = zeilen.map((z) => ({ ...z, mhd: addTageIso(heuteIso(), richtwert(z.name).mhdTage), an: true }));
     } catch (err) {
-      renderVorschau(`Der Bon konnte nicht gelesen werden (${esc(err.message)}). Bitte von Hand eintragen.`);
+      bon.hinweis = `Der Bon konnte nicht gelesen werden (${esc(err.message)}). Bitte von Hand eintragen.`;
     }
+    fertig();
   });
   $('pruefung').addEventListener('change', (e) => {
     const t = e.target;
@@ -858,18 +870,18 @@ function verdrahte() {
     if (t.id === 'bon-ok') {
       const ausgewaehlt = bonEntwurf.filter((r) => r.an && (r.name || '').trim());
       const n = einbuchen(ausgewaehlt);
-      bonEntwurf = [];
-      $('pruefung').hidden = true;
+      delete bons[gruppe]; bonZeigen();
       toast(`${n} ${n === 1 ? 'Produkt' : 'Produkte'} eingetragen`);
       return;
     }
-    if (t.id === 'bon-abbruch') { bonEntwurf = []; $('pruefung').hidden = true; }
+    if (t.id === 'bon-abbruch') { delete bons[gruppe]; bonZeigen(); }
   });
   // Zeile entfernen
   $('pruefung').addEventListener('click', (e) => {
     const t = e.target.closest('[data-bon-weg]'); if (!t) return;
     bonEntwurf.splice(+t.dataset.bonWeg, 1);
-    if (bonEntwurf.length) renderBonPruefung(); else { $('pruefung').hidden = true; }
+    if (!bonEntwurf.length) delete bons[gruppe];
+    bonZeigen();
   });
 
   // Mehr
