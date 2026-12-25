@@ -229,3 +229,10 @@ button:active:not(:disabled) { scale: .97; }
 .ereignis .was{overflow-wrap:anywhere}
 .kachel .fuss{flex-wrap:wrap}
 @media (max-width:360px){.ereignis{gap:8px}.ereignis .zurueck{padding:4px 4px}}
+
+/* Lange Produktnamen umbrechen statt die Seite breiter zu machen */
+.produkt{grid-template-columns:auto minmax(0,1fr) auto}
+.produkt .name,.benutzt .name,.blatt-inhalt h2,.band small,.ereignis .was,.text p,#toast-text{overflow-wrap:anywhere}
+.benutzt{grid-template-columns:minmax(0,1fr)}
+.band > span,#toast-text{min-width:0}
+.toast-knopf{flex:none}
