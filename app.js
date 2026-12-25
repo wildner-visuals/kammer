@@ -260,7 +260,7 @@ function renderBestand() {
     ? `<button type="button" class="band${w.some((x) => x.t <= 1) ? '' : ' gelb'}" data-filter="bald">${ico('warn')}<span>${w.length} ${w.length === 1 ? 'Eintrag läuft' : 'Einträge laufen'} bald ab<small>${esc(w.slice(0, 3).map((x) => x.name).join(', '))}</small></span></button>` : '';
   const karte = (z) => `<button type="button" class="produkt ${z.a.stufe}${z.bestand === 0 && !z.benutzt.length ? ' leer-bestand' : ''}" data-produkt="${esc(z.p.id)}">
       <span class="symbol">${symbolFuer(z.p)}</span>
-      <span><span class="name">${esc(z.p.name)}</span><span class="meta"><span class="pille ${z.a.stufe}">${esc(z.a.pille)}</span>${z.benutzt.length ? `<span>${z.benutzt.length} angebrochen</span>` : ''}</span></span>
+      <span><span class="name">${esc(z.p.name)}</span><span class="meta"><span class="pille ${z.a.stufe}">${esc(z.a.pille)}</span>${z.benutzt.length ? `<span>${z.benutzt.length} in Benutzung</span>` : ''}</span></span>
       <span class="zahl">${z.bestand}</span></button>`;
   const nach = filterBestand === 'leer' && leer.length ? '<button type="button" class="ghost-breit" data-nachkauf style="margin:0 0 12px">Als Einkaufsliste teilen</button>' : '';
   $('bestand').innerHTML = band + nach + (liste.length
@@ -459,7 +459,7 @@ function blattProdukt(pid) {
   const z = produktSicht().zeilen.find((x) => x.p.id === pid);
   const chargen = z ? z.chargen.filter((c) => c.rest !== 0) : [];
   oeffneBlatt(`<h2>${esc(p.name)}</h2>
-    <p class="hint">${esc(p.kategorie)} · Bestand ${z ? z.bestand : 0} · angebrochen ${z ? z.benutzt.length : 0}</p>
+    <p class="hint">${esc(p.kategorie)} · Bestand ${z ? z.bestand : 0} · in Benutzung ${z ? z.benutzt.length : 0}</p>
     <h3>Im Bestand (mit „−1“ und „+1“ korrigieren)</h3>
     ${chargen.length ? chargen.map((c) => `<div class="charge">
         <span><strong>${c.rest} ×</strong><br><span class="klein">haltbar bis ${deutsch(c.mhd)} · eingetragen ${fmtKurz(c.zeit)}</span></span>
