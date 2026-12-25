@@ -427,7 +427,11 @@ function korrigiere(chargeId, delta, pid) {
   if (delta < 0 && (!c || c.rest <= 0)) return;
   ereignis('korrektur', { produktId: pid, chargeId, delta });
   speichern(); renderAlles();
-  if (c) blattProdukt(pid);
+  if (!c) return;
+  // Schon Getipptes im Blatt (Name, Tage) beim Neuzeichnen behalten
+  const merk = ['p-name', 'p-offen'].map((id) => [id, $(id) && $(id).value !== $(id).defaultValue ? $(id).value : null]);
+  blattProdukt(pid);
+  merk.forEach(([id, v]) => { if (v !== null && $(id)) $(id).value = v; });
 }
 
 // ---- Blatt (Dialog) ----------------------------------------------------
