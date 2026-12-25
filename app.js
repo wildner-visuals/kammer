@@ -191,7 +191,8 @@ function produktSicht() {
 
 // Haltbarkeit: rot = bis morgen oder abgelaufen, gelb = innerhalb der Warnfrist, grün = genug Zeit, grau = leer
 const warntage = () => { const w = parseInt(localStorage.getItem('kammer.warntage'), 10); return [1, 3, 5, 7].includes(w) ? w : 3; };
-function kurzDatum(iso) { const [y, m, d] = iso.split('-'); return +y === new Date().getFullYear() ? `${+d}.${+m}.` : `${m}/${y}`; }
+// Nahe Termine mit Tag zeigen, auch über den Jahreswechsel („bis 4.1.“ statt „bis 01/2027“)
+function kurzDatum(iso) { const [y, m, d] = iso.split('-'); const t = tageBis(iso); return (+y === new Date().getFullYear() || (t >= 0 && t <= 90)) ? `${+d}.${+m}.` : `${m}/${y}`; }
 function pilleText(t, iso, kurz) {
   if (t < 0) return 'abgelaufen';
   if (t === 0) return kurz ? 'heute' : 'läuft heute ab';
