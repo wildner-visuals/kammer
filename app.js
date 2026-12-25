@@ -301,7 +301,8 @@ function tagName(ms) {
   const diff = Math.round((Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) - Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / TAG);
   if (diff === 0) return 'Heute';
   if (diff === 1) return 'Gestern';
-  return ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
+  const jahr = d.getFullYear() === h.getFullYear() ? '' : d.getFullYear();
+  return ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ', ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + jahr;
 }
 const EREIGNIS_ICON = { eingang: 'plus', entnommen: 'raus', geoeffnet: 'offen', verbraucht: 'haken', korrektur: 'korr' };
 
