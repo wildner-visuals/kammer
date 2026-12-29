@@ -1,3 +1,9 @@
+## 29.12.2026: Design-Runde (kammer-v10)
+- Bestand zeigt oben einen Frische-Balken („x von n Produkten gut haltbar“) und „Alles frisch“ mit Haken, wenn nichts abläuft. Warum: Bisher fehlte jede Aussage, wenn alles in Ordnung ist.
+- Eingetragenes fliegt zur Kammer, Verbrauchtes zum Verlauf, Häkchen im Knopf (`feinschliff.js`). Gebucht wird sofort, eine Sperre verhindert doppeltes Buchen.
+- Gelbe Schrift dunkler und Warnzahl im Dunkelmodus lesbar. Warum: Kontrast lag unter 4,5.
+- Geprüft am Mac in Handybreite mit erfundenem Bestand, Datenbank gesperrt. Nicht geprüft: iPhone, echter Abgleich, Bon-Foto.
+
 ## 24.12.2026: Produkt-IDs abgesichert
 - IDs laufen durch `esc()`. Warum: Daten aus der Gruppe sind fremd (Fable-Check 1.4). Am Gerät nicht geprüft.
 

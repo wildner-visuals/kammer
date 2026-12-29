@@ -236,3 +236,23 @@ button:active:not(:disabled) { scale: .97; }
 .benutzt{grid-template-columns:minmax(0,1fr)}
 .band > span,#toast-text{min-width:0}
 .toast-knopf{flex:none}
+
+
+/* ---------- 29.12.2026: Frische auf einen Blick, Abschluss, Kontrast ---------- */
+:root{--accent:var(--akzent);--gelb:#7d5a00;--linie:color-mix(in srgb,var(--akzent) 17%,transparent)}
+@media (prefers-color-scheme:dark){:root{--gelb:#f2c44d}.tab .punkt{color:#3a120a}.gefahr{color:#3a120a}}
+.gut{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:16px;border-radius:var(--radius);border:1px solid color-mix(in srgb,var(--gruen) 32%,transparent);background:linear-gradient(135deg,var(--gruen-hell),var(--karte) 75%)}
+.gut svg{flex:none;width:50px;height:50px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.gut circle{fill:var(--gruen)}.gut path{stroke:var(--karte);stroke-width:4.5;stroke-dasharray:1;animation:ka-haken .4s ease-out .3s both}
+@keyframes ka-haken{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.gut p{margin:0;font-size:15px;color:var(--grau)}.gut b{display:block;font-size:20px;line-height:1.2;color:var(--text)}
+.frische{margin:0 4px 16px}
+.f-balken{display:flex;gap:3px;height:10px}
+.f-balken i{min-width:10px;border-radius:3px;background:var(--gruen)}
+.f-balken i:first-child{border-radius:999px 3px 3px 999px}.f-balken i:last-child{border-radius:3px 999px 999px 3px}.f-balken i:only-child{border-radius:999px}
+.f-balken .gelb{background:#dca41c}.f-balken .rot{background:var(--rot)}.f-balken .grau{background:color-mix(in srgb,var(--grau) 35%,transparent)}
+.frische p{display:flex;flex-wrap:wrap;gap:0 5px;margin:7px 0 0;font-size:14px;color:var(--grau);font-variant-numeric:tabular-nums}.frische b{color:var(--text)}.frische span{margin-left:auto}
+.kachel.rot{border-color:color-mix(in srgb,var(--rot) 60%,transparent)}.kachel.gelb{border-color:color-mix(in srgb,var(--gelb) 50%,transparent)}
+.flug{display:grid;place-items:center;min-width:32px;height:32px;padding:0 7px;border-radius:999px;background:var(--akzent);color:var(--akzent-ink);font:800 15px/1 system-ui}
+[data-fertig]{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.gut path{animation:none!important}}

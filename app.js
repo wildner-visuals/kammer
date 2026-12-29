@@ -247,6 +247,22 @@ function renderAlles() {
   $('punkt-warn').textContent = w.length;
 }
 
+// Kurzer Haken im Knopf, danach erst weiter. Gespeichert ist da schon.
+function haken(knopf, danach) {
+  const F = window.Feinschliff;
+  if (!F || !knopf || !knopf.isConnected) return danach();
+  knopf.dataset.fertig = '1'; F.ring(knopf).haken(200);
+  setTimeout(() => { delete knopf.dataset.fertig; danach(); }, 620);
+}
+const flug = (von, ziel, inhalt) => window.Feinschliff?.bogen(von, document.querySelector(`.tab[data-view=${ziel}]`), { inhalt: `<span class="flug">${inhalt}</span>` });
+
+// Wie frisch ist die Kammer? Balken aus frisch, bald ab, abgelaufen oder heute, leer
+function frischeHtml(alle) {
+  if (!alle.length) return '';
+  const n = (s) => alle.filter((z) => z.a.stufe === s).length;
+  return `<div class="frische"><div class="f-balken" aria-hidden="true">${['gruen', 'gelb', 'rot', 'grau'].map((s) => [s, n(s)]).filter((x) => x[1]).map(([s, k]) => `<i class="${s}" style="flex-grow:${k}"></i>`).join('')}</div>
+    <p><b>${n('gruen')} von ${alle.length}</b> ${alle.length === 1 ? 'Produkt' : 'Produkten'} gut haltbar${n('grau') ? `<span>${n('grau')} leer</span>` : ''}</p></div>`;
+}
 function renderBestand() {
   const q = norm($('suche-bestand').value);
   const alle = produktSicht().zeilen.map((z) => ({ ...z, a: ampel(z) }));
@@ -258,15 +274,18 @@ function renderBestand() {
   const liste = quelle.filter((z) => !q || norm(z.p.name).includes(q)).sort(nachAmpel);
   const w = warnungen();
   const band = w.length && filterBestand !== 'bald'
-    ? `<button type="button" class="band${w.some((x) => x.t <= 1) ? '' : ' gelb'}" data-filter="bald">${ico('warn')}<span>${w.length} ${w.length === 1 ? 'Eintrag läuft' : 'Einträge laufen'} bald ab<small>${esc(w.slice(0, 3).map((x) => x.name).join(', '))}</small></span></button>` : '';
+    ? `<button type="button" class="band${w.some((x) => x.t <= 1) ? '' : ' gelb'}" data-filter="bald">${ico('warn')}<span>${w.length} ${w.length === 1 ? 'Eintrag läuft' : 'Einträge laufen'} bald ab<small>${esc(w.slice(0, 3).map((x) => x.name).join(', '))}${w.length > 3 ? ` und ${w.length - 3} weitere` : ''}</small></span></button>`
+    : filterBestand === 'alle' && !q && alle.length > leer.length ? `<div class="gut"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M15 24.5l6.5 6.5L33.5 18" pathLength="1"/></svg><p><b>Alles frisch</b>${warntage() === 1 ? 'Bis morgen' : `In den nächsten ${warntage()} Tagen`} läuft nichts ab.</p></div>` : '';
   const karte = (z) => `<button type="button" class="produkt ${z.a.stufe}${z.bestand === 0 && !z.benutzt.length ? ' leer-bestand' : ''}" data-produkt="${esc(z.p.id)}">
       <span class="symbol">${symbolFuer(z.p)}</span>
       <span><span class="name">${esc(z.p.name)}</span><span class="meta"><span class="pille ${z.a.stufe}">${esc(z.a.pille)}</span>${z.benutzt.length ? `<span>${z.benutzt.length} in Benutzung</span>` : ''}</span></span>
       <span class="zahl">${z.bestand}</span></button>`;
   const nach = filterBestand === 'leer' && leer.length ? '<button type="button" class="ghost-breit" data-nachkauf style="margin:0 0 12px">Als Einkaufsliste teilen</button>' : '';
-  $('bestand').innerHTML = band + nach + (liste.length
+  const oben = band + (filterBestand === 'alle' && !q ? frischeHtml(alle) : '') + nach;
+  const html = oben + (liste.length
     ? `<div class="liste">${liste.map(karte).join('')}</div>`
-    : leerHinweis(q || filterBestand !== 'alle' ? 'Nichts gefunden.' : 'Noch keine Produkte. Unter „Einkauf“ den ersten Bon eintragen.'));
+    : leerHinweis(q ? 'Nichts gefunden.' : filterBestand === 'bald' ? 'Hier läuft gerade nichts ab.' : filterBestand === 'leer' ? 'Nichts ist leer. Nachkaufen ist nicht nötig.' : 'Noch keine Produkte. Unter „Einkauf“ den ersten Bon eintragen.'));
+  if (renderBestand.alt !== html || !$('bestand').firstChild) { $('bestand').innerHTML = html; renderBestand.alt = html; }   // unverändert stehen lassen, sonst läuft der Haken bei jedem Abgleich neu
 }
 
 function renderEntnahme() {
@@ -339,10 +358,10 @@ function renderMehr() {
   const w = warnungen();
   $('warnungen').innerHTML = w.length
     ? `<div class="karte text">${w.map((x) => `<p>${esc(warnText(x))}</p>`).join('')}</div>`
-    : '<div class="karte"><p class="hint" style="margin:0">Alles im grünen Bereich.</p></div>';
+    : '<div class="gut"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M15 24.5l6.5 6.5L33.5 18" pathLength="1"/></svg><p><b>Alles frisch</b>Gerade gibt es keine Warnung.</p></div>';
   $('warntage').value = String(warntage());
   if (document.activeElement !== $('mein-name')) $('mein-name').value = localStorage.getItem('kammer.person') || '';
-  $('neuigkeiten').innerHTML = `<p><strong>Hintergrund (22.12.2026):</strong> Vorratsgläser schweben jetzt durch die App.</p><p><strong>Version 3 (22.12.2026):</strong> Du siehst beim Eintragen sofort, welches Datum geschätzt wird. Unter „Leer“ teilst du die Liste zum Nachkaufen. Beim Wechseln der Gruppe bleibt alles sauber getrennt. Der Kassenbon erkennt jetzt auch „Hähnchenbrust“ oder „Nutella“.</p>
+  $('neuigkeiten').innerHTML = `<p><strong>Alles auf einen Blick (29.12.2026):</strong> Oben zeigt ein Balken, wie viele Produkte noch gut haltbar sind. Läuft nichts ab, steht dort „Alles frisch“. Neues fliegt in die Kammer, Verbrauchtes in den Verlauf.</p><p><strong>Hintergrund (22.12.2026):</strong> Vorratsgläser schweben jetzt durch die App.</p><p><strong>Version 3 (22.12.2026):</strong> Du siehst beim Eintragen sofort, welches Datum geschätzt wird. Unter „Leer“ teilst du die Liste zum Nachkaufen. Beim Wechseln der Gruppe bleibt alles sauber getrennt. Der Kassenbon erkennt jetzt auch „Hähnchenbrust“ oder „Nutella“.</p>
     <p><strong>Version 2 (19.12.2026):</strong> Neue Gestaltung, Filter „Bald ab“ und „Leer“, Warnfrist einstellbar, Rückgängig im Verlauf, genauerer Abgleich.</p>
     <p><strong>Version 1:</strong> Gruppen 1 bis 3, Bestand mit Ablauf-Ampel, Rausnehmen, Angebrochen und Verbraucht, Kassenbon-Foto mit Prüfung, Sicherung, gemeinsamer Stand.</p>`;
 }
@@ -399,13 +418,12 @@ function rausnehmen(pid, anzahl, person) {
     ids.push(ereignis('entnommen', { produktId: pid, chargeId: c.id, person }).id);
   }
   speichern();
-  schliesseBlatt();
-  blitzId = pid;
-  renderAlles();
-  blitzId = null;
-  if (!ids.length) { toast('Nichts mehr im Bestand.'); return; }
-  const name = doc.produkte[pid] ? doc.produkte[pid].name : '';
-  toast(`${ids.length} × ${name} rausgenommen`, () => { ids.forEach((id) => ereignis('storno', { ref: id })); speichern(); renderAlles(); });
+  const zeigen = () => { blitzId = pid; renderAlles(); blitzId = null; };
+  if (!ids.length) { schliesseBlatt(); zeigen(); toast('Nichts mehr im Bestand.'); return; }
+  const name = doc.produkte[pid] ? doc.produkte[pid].name : '', g = gruppe;
+  const knopf = $('btn-raus');
+  haken(knopf, () => { if (knopf && knopf.isConnected) schliesseBlatt(); zeigen(); if (g !== gruppe) return;
+  toast(`${ids.length} × ${name} rausgenommen`, () => { ids.forEach((id) => ereignis('storno', { ref: id })); speichern(); renderAlles(); }); });
 }
 
 function geoeffnet(id) {
@@ -595,7 +613,7 @@ function bonZeigen() {
 
 // ---- Gemeinsamer Stand (Supabase) -------------------------------------
 let abgleichTimer = null, laeuft = false;
-function setSync(t) { $('sync-status').textContent = t; }
+function setSync(t) { const e = $('sync-status'); if (window.Feinschliff && e.offsetParent && e.textContent !== t) Feinschliff.textWechsel(e, t); else e.textContent = t; }
 function planeAbgleich() { clearTimeout(abgleichTimer); abgleichTimer = setTimeout(abgleichen, 1500); }
 
 function zusammenfuehren(a, b) {
@@ -767,7 +785,7 @@ function verdrahte() {
   $('benutzung').addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.geoeffnet) geoeffnet(t.dataset.geoeffnet);
-    else if (t.dataset.verbraucht) verbraucht(t.dataset.verbraucht);
+    else if (t.dataset.verbraucht) { flug(t, 'verlauf', '✓'); verbraucht(t.dataset.verbraucht); }
     else if (t.dataset.zurueck) zurueckLegen(t.dataset.zurueck);
   });
 
@@ -781,6 +799,7 @@ function verdrahte() {
       out.textContent = Math.min(max, Math.max(1, (+out.textContent) + (+t.dataset.step)));
       return;
     }
+    if (t.dataset.fertig) return;   // Häkchen läuft noch, nicht doppelt buchen
     if (t.id === 'btn-raus') {
       rausnehmen(t.dataset.pid, +$('anzahl').textContent, $('person').value.trim());
       return;
@@ -793,8 +812,8 @@ function verdrahte() {
       p.name = name;
       p.oeffnungsTage = Math.max(1, parseInt($('p-offen').value, 10) || 7);
       p.geaendert = Date.now();
-      speichern(); schliesseBlatt(); renderAlles();
-      toast('Produkt gespeichert');
+      speichern();
+      haken(t, () => { if (t.isConnected) schliesseBlatt(); renderAlles(); toast('Produkt gespeichert'); });
       return;
     }
     if (t.id === 'btn-produkt-loeschen') {
@@ -821,6 +840,7 @@ function verdrahte() {
     const menge = Math.max(1, parseInt($('hand-menge').value, 10) || 1);
     const geschaetzt = !$('hand-mhd').value;
     const mhd = $('hand-mhd').value || addTageIso(heuteIso(), richtwert(name).mhdTage);
+    flug(e.target.querySelector('[type=submit]'), 'kammer', '+' + menge);
     const n = einbuchen([{ name, menge, mhd }]);
     toast(`${n} eingetragen${geschaetzt ? ' (Haltbarkeit geschätzt bis ' + deutsch(mhd) + ')' : ''}`);
     e.target.reset();
@@ -869,6 +889,7 @@ function verdrahte() {
     const t = e.target.closest('button'); if (!t) return;
     if (t.id === 'bon-ok') {
       const ausgewaehlt = bonEntwurf.filter((r) => r.an && (r.name || '').trim());
+      if (ausgewaehlt.length) flug(t, 'kammer', '+' + ausgewaehlt.length);
       const n = einbuchen(ausgewaehlt);
       delete bons[gruppe]; bonZeigen();
       toast(`${n} ${n === 1 ? 'Produkt' : 'Produkte'} eingetragen`);
